@@ -1,21 +1,40 @@
 #if targetEnvironment(simulator)
 import SwiftUI
 
-/// The simulator has no tilt sensor and can't fire a real screenshot event,
-/// so this strip stands in for the phone's hardware. It is compiled out of device builds.
+/// The simulator has no tilt, shake or proximity sensor, so this strip stands in
+/// for the phone's hardware. It is compiled out of device builds.
 struct SimulatorDebugPanel: View {
     @State private var tiltX: Double = 0
     @State private var tiltY: Double = -0.7
     @State private var blowing = false
+    @State private var covered = false
+    @State private var faceDown = false
+    @State private var open = false
 
     var body: some View {
+        if open {
+            controls
+        } else {
+            HStack {
+                Button("Sensors") { open = true }
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Color.black.opacity(0.45), in: Capsule())
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+        }
+    }
+
+    private var controls: some View {
         VStack(spacing: 4) {
             HStack {
-                Text("Tilt ↔").frame(width: 52, alignment: .leading)
+                Text("Tilt x").frame(width: 52, alignment: .leading)
                 Slider(value: $tiltX, in: -1...1)
             }
             HStack {
-                Text("Tilt ↕").frame(width: 52, alignment: .leading)
+                Text("Tilt y").frame(width: 52, alignment: .leading)
                 Slider(value: $tiltY, in: -1...1)
             }
             HStack(spacing: 8) {
@@ -33,8 +52,22 @@ struct SimulatorDebugPanel: View {
                                 InputHub.shared.simulatedMic = 0
                             }
                     )
-                Button("Screenshot") { InputHub.shared.simulateScreenshot() }
+                Button("Shake") { InputHub.shared.simulateShake() }
+                Button(covered ? "Uncover" : "Cover") {
+                    covered.toggle()
+                    InputHub.shared.simulateProximity(covered)
+                }
                 Button("Skip") { GameDirector.shared.next() }
+            }
+            HStack(spacing: 12) {
+                Button("Screenshot") { InputHub.shared.simulateScreenshot() }
+                Button(faceDown ? "Face up" : "Face down") {
+                    faceDown.toggle()
+                    InputHub.shared.simulatedFaceDown = faceDown
+                }
+                Button("Charger") { InputHub.shared.simulateCharger() }
+                Button("Upside") { tiltY = tiltY > 0 ? -0.7 : 0.9 }
+                Button("Hide") { open = false }
             }
         }
         .font(.caption.bold())

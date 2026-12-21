@@ -6,6 +6,8 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             GameView()
                 .ignoresSafeArea()
+                // A swipe that starts near the bottom edge goes to the game first, not to the home gesture.
+                .defersSystemGestures(on: .bottom)
             #if targetEnvironment(simulator)
             SimulatorDebugPanel()
                 .padding(.bottom, 6)
@@ -21,7 +23,8 @@ struct RootView: View {
 struct GameView: UIViewRepresentable {
     func makeUIView(context: Context) -> GameSKView {
         let view = GameSKView()
-        view.ignoresSiblingOrder = true
+        // Children draw in the order they were added (the marble's face over its ball).
+        view.ignoresSiblingOrder = false
         view.isMultipleTouchEnabled = true
         return view
     }

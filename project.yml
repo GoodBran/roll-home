@@ -1,5 +1,5 @@
 # Source of truth for the Xcode project. Regenerate with: xcodegen generate
-name: Lawbreaker
+name: RollHome
 options:
   bundleIdPrefix: com.goodbran
   deploymentTarget:
@@ -9,25 +9,26 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
 targets:
-  Lawbreaker:
+  RollHome:
     type: application
     platform: iOS
     sources:
-      - path: Lawbreaker
+      - path: RollHome
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.goodbran.lawbreaker
-        PRODUCT_NAME: Lawbreaker
+        PRODUCT_BUNDLE_IDENTIFIER: com.goodbran.rollhome
+        PRODUCT_NAME: RollHome
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: 35YN8YDCG3
         ENABLE_PREVIEWS: NO
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Lawbreaker
+        INFOPLIST_KEY_CFBundleDisplayName: "Roll Home"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.puzzle-games
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Some levels listen for you blowing into the mic. Nothing is recorded or saved."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Some levels react to sound around you. Nothing is recorded or saved."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIRequiresFullScreen: YES

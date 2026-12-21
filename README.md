@@ -1,66 +1,131 @@
-# Lawbreaker
+# Roll Home
 
-A prank puzzle game for iPhone. Every level looks like a game you already know, opens with a
-"law" card (*Thou shalt tap to start*), and can only be won by breaking that law with something
-physical on the phone.
+On the surface, a calm marble puzzle for iPhone: swipe, the marble slides until it hits
+something, get it into the hole. Underneath, it is a prank. After a few honest levels, some
+boards quietly stop obeying the swipe, and the way through is something physical on the phone.
+The game never explains or admits it.
 
 Native Swift + SpriteKit, iOS 17+, portrait iPhone.
 
-## Levels so far
+## Spoilers: the level plan
 
-| # | Law | What actually works | Input |
-|---|-----|---------------------|-------|
-| 1 | Thou shalt tap to start. | Hold a thumb still and tilt the phone so the button slides under it | Motion |
-| 2 | Thou shalt tap to flap. | Blow into the mic to give the pigeon lift | Microphone |
-| 3 | Thou shalt tap an item to pick it up. | Take a real screenshot to copy the key | Screenshot event |
+30 levels. Only 4 are plain; the rest each hide one twist. Twists come in three families:
+swipes that lie, boards that lie, and the phone itself. Difficulty rises on both dials:
+the puzzles need more moves, and the betrayals get stranger.
 
-Each level ends with a **Sentence** in years (fewer is better): time taken, times busted, and
-+2 years each time you ask the Lawyer for a hint early. The Lawyer also gives a free hint every
-20 seconds you're stuck.
+| # | Twist | What is really going on (fewest moves) |
+|---|-------|----------------------------------------|
+| 1 | — | A normal level (1) |
+| 2 | — | A normal level (3) |
+| 3 | Flip | Up and down are swapped (3) |
+| 4 | Tilt | Swipes only squish the marble. Tilt the phone to roll it. |
+| 5 | Mirror | Left and right are swapped (4) |
+| 6 | Sleepy | It snores until you shake the phone (4) |
+| 7 | Turn | Every swipe turns a quarter clockwise (3) |
+| 8 | — | A normal level, now suspicious (5) |
+| 9 | Lag | The marble does your previous swipe (4 + 1) |
+| 10 | Breeze | The board slopes down; blow into the mic to push the marble up |
+| 11 | Step | One cell per swipe instead of sliding (6) |
+| 12 | Shy | It hides from fingers. Cover the top of the phone and it rolls home. |
+| 13 | Reverse | Every direction is backwards (5) |
+| 14 | Snap | Take a screenshot: it poses for the photo, then rolls home |
+| 15 | Liar | Some blocks are fake, some floor has invisible walls (5) |
+| 16 | Patient | Stop touching the screen for six seconds |
+| 17 | Spin | The controls turn a further quarter after every move (5) |
+| 18 | Dark | The lights are out; only a glow around the marble (6) |
+| 19 | Away | Leave the app and come back: it went home while nobody watched |
+| 20 | Wrap | Roll off one edge, come back in at the other (4) |
+| 21 | Upside | Swipes only work with the phone upside down; its face is upside down too (3) |
+| 22 | Runaway | The hole hops to a new spot after every move (5) |
+| 23 | — | A long normal level (8) |
+| 24 | Face down | Lay the phone face down and it rolls home in the dark |
+| 25 | Liar | Bigger, with more lies (7) |
+| 26 | Meta | The restart button sends the marble home |
+| 27 | Dark | Bigger and darker (8) |
+| 28 | Charge | Plug in a charger, or hold a finger down for four seconds |
+| 29 | Wrap | Harder (6) |
+| 30 | Runaway | Harder (7) |
 
-## Install on your iPhone (free Apple ID, no paid developer account)
+**Stars are hard on purpose.** Each level has a par and a gold time, shown under the title
+("Moves 2/3 · 7.4s / 9s"). Three stars needs both; two needs at most two extra moves within
+twice the time. Levels without moves to count (tilt, breeze and the phone twists) go by time alone.
+The gold time includes figuring the twist out.
+
+Levels live in `RollHome/Resources/levels.json`: `.` floor, `#` block, `o` marble, `H` hole,
+`g` ghost block (looks solid, rolls through), `x` invisible wall, `2` `3` … where a runaway hole
+hops next. `tools/level_lab.py` holds the same rules in Python: `check` solves every level, and
+`gen` makes new boards with a target par, checking that each twist actually matters.
+
+Hints look like an ordinary tutorial hand or phone badge: level 1 shows the swipe, and twist
+levels show the real trick after 20 seconds of being stuck. On lying-swipe levels the hand
+demonstrates the swipe that works, with a straight face.
+
+The music plays about 4% slow and flat on every twist level.
+
+## Badges
+
+30 badges, in a badge room reached from the pill at the top left of the home screen. A locked
+badge shows only "???" and a teaser, which quietly hints at a twist ("Some marbles love a
+photo."). Earned badges drop in as a toast wherever you are.
+
+- **One per twist you see through:** Tilt-a-Whirl, Shake It Off, Hot Air, Peekaboo, Camera Shy,
+  Patience Is a Virtue, Out of Sight, Upside Downer, Belly Up, Power Nap, Rule Breaker,
+  Baby Steps, Liar Liar, Lights Out, Around the World, Catch Me If You Can.
+- **Progress:** First Roll, Something's Off (first twist), Mixed Signals (every lying-controls
+  level), Halfway Home (15), Home Sweet Home (30), Perfectionist (10 three-stars),
+  Speedrun (every three-star).
+- **Silly:** Curious (open the badge room), Lightning Fingers (under half the gold time),
+  Stubborn (25 swipes at a marble that won't move), Wrong Way (15 wall bumps in one level),
+  Never Give Up (5 restarts in a row), Poke (poke the home-screen marble 10 times),
+  Night Owl (finish a level between midnight and 4 a.m.).
+
+Badges live in `RollHome/Game/Badges.swift`; the room is `BadgesScene.swift`.
+
+## Install on your iPhone (free Apple ID)
 
 One-time setup:
 
-1. **Xcode → Settings → Components**: download the **iOS 26.2** platform. Xcode refuses to run
-   on any device or simulator until it is installed.
-2. **Xcode → Settings → Accounts**: add your Apple ID. This creates a free "Personal Team".
-3. Connect the iPhone with a cable and tap **Trust** on the phone.
-4. On the iPhone: **Settings → Privacy & Security → Developer Mode** → on, then restart.
+1. **Xcode → Settings → Components**: install the **iOS 26.2** platform.
+2. **Xcode → Settings → Accounts**: add your Apple ID (free "Personal Team").
+3. Connect the iPhone and tap **Trust**. Turn on **Settings → Privacy & Security → Developer Mode**.
 
-Each time you want to build:
+Then open `RollHome.xcodeproj`, pick the iPhone as the run destination and press **Run**.
+The team in `project.yml` is already set to the Personal Team. On first launch, trust the
+developer profile under **Settings → General → VPN & Device Management**.
 
-1. Open `Lawbreaker.xcodeproj`.
-2. Select the **Lawbreaker** target → **Signing & Capabilities** → **Team**: your Personal Team.
-   If Xcode says the bundle ID is taken, change `com.goodbran.lawbreaker` to something unique.
-3. Pick your iPhone as the run destination and press **Run** (⌘R).
-4. The first launch is blocked: on the iPhone, open **Settings → General → VPN & Device
-   Management**, tap your developer profile and **Trust** it. Then open the app again.
-
-Free-account limits: the app stops opening after **7 days** (connect and press Run again), and
-you can have at most 3 of your own apps installed at once. Sharing with other people
-(TestFlight, App Store) needs the paid Apple Developer Program.
+Free-account apps stop opening after 7 days: plug in and press Run again.
 
 ## Simulator
 
-The simulator has no tilt sensor and can't fire a real screenshot event, so simulator builds
-show a debug strip at the bottom: tilt sliders, **Hold to blow**, **Screenshot** and **Skip**.
-It is compiled out of device builds.
+Simulator builds show a debug strip at the bottom: tilt sliders, **Hold to blow**, **Shake**,
+**Cover** (proximity sensor) and **Skip**. It is compiled out of device builds.
+
+## Sound
+
+The music and sound effects were made with ElevenLabs by `tools/gen_audio.py`, which writes
+`RollHome/Resources/Audio/`. It keeps what the API returns in `audio_src/` (git-ignored), so a run
+only pays for sounds that are missing or named with `--redo`. The key comes from `ELEVENLABS_API_KEY`,
+`.env.local` (git-ignored) or `--env-file`:
+
+```bash
+python3 tools/gen_audio.py --redo plunk
+```
+
+On twist levels the music quietly plays about 4% slow and flat.
 
 ## Project layout
 
 ```
-project.yml            XcodeGen spec (source of truth for the Xcode project)
-Lawbreaker/
-  App/                 SwiftUI entry point and the SKView host
-  Input/InputHub.swift Tilt, mic level, screenshot events, haptics
-  Game/                LevelScene base (law card, Lawyer hints, busted/solved),
-                       GameDirector (level order), Sentence and end screens, Theme
-  Levels/              One file per level
+project.yml                     XcodeGen spec (source of truth for the Xcode project)
+RollHome/
+  App/                          SwiftUI entry point and the SKView host
+  Input/InputHub.swift          Tilt, shake, mic level, proximity, screenshots, haptics
+  Game/BoardScene.swift         The normal puzzle: layout, swipe, slide, hole, complete card
+  Game/BoardScene+Twists.swift  The betrayals and their hints
+  Game/Levels.swift             Level parsing, sliding rules, solver, saved progress
+  Game/LevelSelectScene.swift   Level grid with stars
+  Resources/levels.json         The boards
 ```
-
-To add a level: subclass `LevelScene`, override `lawText`, `hints` and the `build…`/`level…`
-hooks, and add it to `levels` in `GameDirector.swift`.
 
 After adding or moving files, regenerate the project:
 

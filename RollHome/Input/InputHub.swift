@@ -3,7 +3,8 @@ import CoreMotion
 import UIKit
 
 /// One place that turns the phone's hardware into simple values levels can poll each frame:
-/// tilt (gravity), how hard you are blowing into the mic, and screenshot events.
+/// tilt (gravity), shaking, how hard you are blowing into the mic, the proximity sensor,
+/// and screenshot events.
 /// In the simulator, `SimulatorDebugPanel` drives the `simulated…` values instead.
 @MainActor
 final class InputHub {
@@ -24,14 +25,68 @@ final class InputHub {
         #endif
     }
 
-    func startMotion() {
+    /// True while the phone lies screen-down (needs `startMotion(for:)`).
+    var isFaceDown: Bool {
+        #if targetEnvironment(simulator)
+        return simulatedFaceDown
+        #else
+        guard let g = motion.deviceMotion?.gravity else { return false }
+        return g.z > 0.8
+        #endif
+    }
+
+    /// True while the phone is held with its top pointing down (needs `startMotion(for:)`).
+    var isUpsideDown: Bool {
+        gravity.dy > 0.45
+    }
+
+    // Each sensor is shared, so every start and stop names its owner (a scene). A sensor
+    // only switches off when its last owner lets go. During a scene transition the new
+    // scene starts before the old one stops, and the old one must not switch off the
+    // sensor the new one just started.
+    private var motionOwners = Set<ObjectIdentifier>()
+    private var micOwners = Set<ObjectIdentifier>()
+    private var proximityOwner: ObjectIdentifier?
+
+    func startMotion(for owner: AnyObject) {
+        motionOwners.insert(ObjectIdentifier(owner))
         guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
         motion.deviceMotionUpdateInterval = 1.0 / 60.0
         motion.startDeviceMotionUpdates()
     }
 
-    func stopMotion() {
-        motion.stopDeviceMotionUpdates()
+    func stopMotion(for owner: AnyObject) {
+        motionOwners.remove(ObjectIdentifier(owner))
+        if motionOwners.isEmpty { motion.stopDeviceMotionUpdates() }
+    }
+
+    /// True while the phone is being shaken hard (needs `startMotion(for:)`).
+    var isShaking: Bool {
+        #if targetEnvironment(simulator)
+        return Date() < simulatedShakeUntil
+        #else
+        guard let a = motion.deviceMotion?.userAcceleration else { return false }
+        return (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot() > 1.3
+        #endif
+    }
+
+    // MARK: Proximity sensor
+
+    /// Called when something covers the top of the phone (true) or uncovers it (false).
+    /// While monitoring is on, iOS turns the screen off when it is covered, as during a call.
+    private(set) var onProximity: ((Bool) -> Void)?
+
+    func startProximity(for owner: AnyObject, onChange: @escaping (Bool) -> Void) {
+        proximityOwner = ObjectIdentifier(owner)
+        onProximity = onChange
+        UIDevice.current.isProximityMonitoringEnabled = true
+    }
+
+    func stopProximity(for owner: AnyObject) {
+        guard proximityOwner == ObjectIdentifier(owner) else { return }
+        proximityOwner = nil
+        onProximity = nil
+        UIDevice.current.isProximityMonitoringEnabled = false
     }
 
     // MARK: Microphone
@@ -49,29 +104,36 @@ final class InputHub {
     }
 
     /// Asks for mic permission if needed, then starts listening. Calls back with whether it is listening.
-    func startMic(_ completion: @escaping @MainActor (Bool) -> Void) {
+    func startMic(for owner: AnyObject, _ completion: @escaping @MainActor (Bool) -> Void) {
+        let id = ObjectIdentifier(owner)
+        micOwners.insert(id)
         Self.requestRecordPermission { granted in
             Task { @MainActor in
+                let hub = InputHub.shared
+                // The level may have been left while the permission prompt was up.
+                guard hub.micOwners.contains(id) else { return }
                 guard granted else { completion(false); return }
-                completion(InputHub.shared.beginListening())
+                completion(hub.beginListening())
             }
         }
     }
 
-    func stopMic() {
-        guard micRunning else { return }
+    func stopMic(for owner: AnyObject) {
+        micOwners.remove(ObjectIdentifier(owner))
+        guard micOwners.isEmpty, micRunning else { return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         micRunning = false
         meter.reset()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // Back to the game's usual session, so the music keeps playing.
+        Sound.shared.useAmbientSession()
     }
 
     private func beginListening() -> Bool {
         if micRunning { return true }
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .mixWithOthers])
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
             try session.setActive(true)
         } catch {
             return false
@@ -113,13 +175,30 @@ final class InputHub {
     #if targetEnvironment(simulator)
     var simulatedGravity = CGVector(dx: 0, dy: -0.7)
     var simulatedMic: CGFloat = 0
+    var simulatedFaceDown = false
+
+    /// Pretends a charger was plugged in or pulled out.
+    func simulateCharger() {
+        NotificationCenter.default.post(name: UIDevice.batteryStateDidChangeNotification, object: UIDevice.current)
+    }
+    private var simulatedShakeUntil = Date.distantPast
+
+    func simulateShake() {
+        simulatedShakeUntil = Date().addingTimeInterval(0.3)
+    }
+
+    func simulateProximity(_ near: Bool) {
+        onProximity?(near)
+    }
     #endif
 
     private init() {
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main
-        ) { _ in
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { InputHub.shared.onScreenshot?() }
+        }
+        center.addObserver(forName: UIDevice.proximityStateDidChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { InputHub.shared.onProximity?(UIDevice.current.proximityState) }
         }
     }
 }

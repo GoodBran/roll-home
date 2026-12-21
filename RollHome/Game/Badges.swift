@@ -1,0 +1,323 @@
+import SpriteKit
+
+/// Collectible badges. Most are earned by seeing through a twist; a few reward stubbornness,
+/// curiosity or playing at odd hours. A locked badge shows a teaser, which doubles as a
+/// gentle hint for the level it belongs to.
+enum Badge: String, CaseIterable {
+    case curious, firstRoll, somethingsOff, tiltAWhirl, shakeItOff, hotAir, peekaboo, cameraShy
+    case patience, outOfSight, upsideDowner, bellyUp, powerNap, ruleBreaker, babySteps, liarLiar
+    case lightsOut, aroundTheWorld, catchMe, mixedSignals, halfwayHome, homeSweetHome
+    case perfectionist, speedrun, lightningFingers, stubborn, wrongWay, neverGiveUp, poke, nightOwl
+
+    var title: String {
+        switch self {
+        case .curious: return "Curious"
+        case .firstRoll: return "First Roll"
+        case .somethingsOff: return "Something's Off"
+        case .tiltAWhirl: return "Tilt-a-Whirl"
+        case .shakeItOff: return "Shake It Off"
+        case .hotAir: return "Hot Air"
+        case .peekaboo: return "Peekaboo"
+        case .cameraShy: return "Camera Shy"
+        case .patience: return "Patience Is a Virtue"
+        case .outOfSight: return "Out of Sight"
+        case .upsideDowner: return "Upside Downer"
+        case .bellyUp: return "Belly Up"
+        case .powerNap: return "Power Nap"
+        case .ruleBreaker: return "Rule Breaker"
+        case .babySteps: return "Baby Steps"
+        case .liarLiar: return "Liar, Liar"
+        case .lightsOut: return "Lights Out"
+        case .aroundTheWorld: return "Around the World"
+        case .catchMe: return "Catch Me If You Can"
+        case .mixedSignals: return "Mixed Signals"
+        case .halfwayHome: return "Halfway Home"
+        case .homeSweetHome: return "Home Sweet Home"
+        case .perfectionist: return "Perfectionist"
+        case .speedrun: return "Speedrun"
+        case .lightningFingers: return "Lightning Fingers"
+        case .stubborn: return "Stubborn"
+        case .wrongWay: return "Wrong Way"
+        case .neverGiveUp: return "Never Give Up"
+        case .poke: return "Poke"
+        case .nightOwl: return "Night Owl"
+        }
+    }
+
+    /// What it was for, shown once earned.
+    var earned: String {
+        switch self {
+        case .curious: return "Opened the badge room."
+        case .firstRoll: return "Rolled the marble home for the first time."
+        case .somethingsOff: return "Noticed the controls weren't quite right."
+        case .tiltAWhirl: return "Steered by tilting the whole phone."
+        case .shakeItOff: return "Woke the marble with a good shake."
+        case .hotAir: return "Blew the marble uphill."
+        case .peekaboo: return "Covered the phone so the shy marble could go home."
+        case .cameraShy: return "Took a screenshot. The marble posed."
+        case .patience: return "Won by doing absolutely nothing."
+        case .outOfSight: return "Left the app. The marble went home while nobody watched."
+        case .upsideDowner: return "Played with the phone upside down."
+        case .bellyUp: return "Laid the phone face down and listened."
+        case .powerNap: return "Recharged a sleepy marble."
+        case .ruleBreaker: return "Found out restart doesn't restart."
+        case .babySteps: return "Got home one tiny step at a time."
+        case .liarLiar: return "Rolled through a fake block."
+        case .lightsOut: return "Found the way home in the dark."
+        case .aroundTheWorld: return "Rolled off one edge and in at the other."
+        case .catchMe: return "Caught a hole that kept running away."
+        case .mixedSignals: return "Beat every level with lying controls."
+        case .halfwayHome: return "Finished 15 levels."
+        case .homeSweetHome: return "Finished all 30 levels."
+        case .perfectionist: return "Three stars on 10 levels."
+        case .speedrun: return "Three stars on every level."
+        case .lightningFingers: return "Finished a level in under half its gold time."
+        case .stubborn: return "Swiped 25 times at a marble that wouldn't budge."
+        case .wrongWay: return "Bumped into walls 15 times in one level."
+        case .neverGiveUp: return "Restarted the same level 5 times in a row."
+        case .poke: return "Poked the marble 10 times. It forgives you."
+        case .nightOwl: return "Finished a level between midnight and 4 a.m."
+        }
+    }
+
+    /// A teaser while locked. For the twist badges it is also a quiet hint.
+    var teaser: String {
+        switch self {
+        case .curious: return "Have a look around."
+        case .firstRoll: return "Every journey starts with one swipe."
+        case .somethingsOff: return "Up isn't always up."
+        case .tiltAWhirl: return "Some boards aren't for fingers."
+        case .shakeItOff: return "Some marbles are heavy sleepers."
+        case .hotAir: return "Some hills need a little breath."
+        case .peekaboo: return "Some marbles are shy. Give them some privacy."
+        case .cameraShy: return "Some marbles love a photo."
+        case .patience: return "Sometimes the best move is no move."
+        case .outOfSight: return "Some marbles only move when you're not looking."
+        case .upsideDowner: return "Some marbles see the world differently."
+        case .bellyUp: return "Some marbles are afraid of the light."
+        case .powerNap: return "Some marbles run out of battery."
+        case .ruleBreaker: return "Not every button does what it says."
+        case .babySteps: return "Slow and steady."
+        case .liarLiar: return "Don't trust everything you see."
+        case .lightsOut: return "Find your way without the lights."
+        case .aroundTheWorld: return "The edge isn't always the end."
+        case .catchMe: return "Some holes don't like to wait."
+        case .mixedSignals: return "Beat every level that lies about directions."
+        case .halfwayHome: return "Keep rolling."
+        case .homeSweetHome: return "Go all the way home."
+        case .perfectionist: return "Collect lots of three-star finishes."
+        case .speedrun: return "Collect every star there is."
+        case .lightningFingers: return "Be very, very quick."
+        case .stubborn: return "Try, try and try again."
+        case .wrongWay: return "Walls are not doors."
+        case .neverGiveUp: return "Some levels deserve another go."
+        case .poke: return "The marble on the home screen is ticklish."
+        case .nightOwl: return "Play when everyone else is asleep."
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .curious: return "eye.fill"
+        case .firstRoll: return "circle.fill"
+        case .somethingsOff: return "questionmark"
+        case .tiltAWhirl: return "iphone"
+        case .shakeItOff: return "iphone.radiowaves.left.and.right"
+        case .hotAir: return "wind"
+        case .peekaboo: return "hand.raised.fill"
+        case .cameraShy: return "camera.fill"
+        case .patience: return "hourglass"
+        case .outOfSight: return "eye.slash.fill"
+        case .upsideDowner: return "arrow.up.arrow.down"
+        case .bellyUp: return "moon.zzz.fill"
+        case .powerNap: return "bolt.fill"
+        case .ruleBreaker: return "arrow.counterclockwise"
+        case .babySteps: return "shoeprints.fill"
+        case .liarLiar: return "theatermasks.fill"
+        case .lightsOut: return "lightbulb.slash.fill"
+        case .aroundTheWorld: return "globe.americas.fill"
+        case .catchMe: return "hare.fill"
+        case .mixedSignals: return "arrow.triangle.swap"
+        case .halfwayHome: return "flag.fill"
+        case .homeSweetHome: return "house.fill"
+        case .perfectionist: return "star.fill"
+        case .speedrun: return "stopwatch.fill"
+        case .lightningFingers: return "bolt.horizontal.fill"
+        case .stubborn: return "hand.point.up.left.fill"
+        case .wrongWay: return "exclamationmark.triangle.fill"
+        case .neverGiveUp: return "arrow.clockwise"
+        case .poke: return "hand.tap.fill"
+        case .nightOwl: return "moon.stars.fill"
+        }
+    }
+
+    var color: UIColor {
+        let colors: [UIColor] = [
+            Palette.marble, Palette.accent, Palette.star, UIColor(hex: 0x7FA7D6),
+            UIColor(hex: 0xB28BD3), UIColor(hex: 0x6DB38A), UIColor(hex: 0xE58FA8),
+        ]
+        return colors[(Badge.allCases.firstIndex(of: self) ?? 0) % colors.count]
+    }
+
+    /// The badge for seeing through each twist.
+    static func forTwist(_ twist: Twist) -> Badge? {
+        switch twist {
+        case .tilt: return .tiltAWhirl
+        case .sleepy: return .shakeItOff
+        case .breeze: return .hotAir
+        case .shy: return .peekaboo
+        case .snap: return .cameraShy
+        case .patient: return .patience
+        case .away: return .outOfSight
+        case .upside: return .upsideDowner
+        case .facedown: return .bellyUp
+        case .charge: return .powerNap
+        case .meta: return .ruleBreaker
+        case .step: return .babySteps
+        case .liar: return .liarLiar
+        case .dark: return .lightsOut
+        case .wrap: return .aroundTheWorld
+        case .runaway: return .catchMe
+        default: return nil
+        }
+    }
+}
+
+/// Which badges are earned, a few counters, and the "Badge unlocked" toast.
+@MainActor
+enum Badges {
+    private static let defaults = UserDefaults.standard
+
+    static func has(_ badge: Badge) -> Bool {
+        defaults.bool(forKey: "badge.\(badge.rawValue)")
+    }
+
+    static var count: Int { Badge.allCases.filter(has).count }
+
+    static func unlock(_ badge: Badge) {
+        guard !has(badge) else { return }
+        defaults.set(true, forKey: "badge.\(badge.rawValue)")
+        Toast.show(badge)
+    }
+
+    /// Bumps a saved counter and returns the new value.
+    static func bump(_ key: String) -> Int {
+        let value = defaults.integer(forKey: "count.\(key)") + 1
+        defaults.set(value, forKey: "count.\(key)")
+        return value
+    }
+
+    /// Called once a level is finished and its stars are saved.
+    static func levelFinished(_ level: Level, number: Int, playTime: TimeInterval) {
+        let levels = GameDirector.shared.levels
+        unlock(.firstRoll)
+        if level.twist != .none { unlock(.somethingsOff) }
+        if let badge = Badge.forTwist(level.twist) { unlock(badge) }
+
+        let lying: Set<Twist> = [.flip, .mirror, .reverse, .turn, .spin, .lag]
+        let lyingDone = levels.indices.filter { lying.contains(levels[$0].twist) }.allSatisfy { Progress.stars(for: $0 + 1) > 0 }
+        if lyingDone { unlock(.mixedSignals) }
+
+        let finished = levels.indices.filter { Progress.stars(for: $0 + 1) > 0 }.count
+        if finished >= 15 { unlock(.halfwayHome) }
+        if finished >= levels.count { unlock(.homeSweetHome) }
+        let perfect = levels.indices.filter { Progress.stars(for: $0 + 1) == 3 }.count
+        if perfect >= 10 { unlock(.perfectionist) }
+        if perfect >= levels.count { unlock(.speedrun) }
+        if playTime < level.goldTime / 2 { unlock(.lightningFingers) }
+        let hour = Calendar.current.component(.hour, from: Date())
+        if hour < 4 { unlock(.nightOwl) }
+    }
+}
+
+/// A pill that drops in from the top: "Badge unlocked · Camera Shy". Queued, one at a time.
+@MainActor
+enum Toast {
+    private static var queue: [Badge] = []
+    private static var showing = false
+
+    static func show(_ badge: Badge) {
+        queue.append(badge)
+        guard !showing else { return }
+        showing = true
+        // Wait out any scene transition, so the toast lands on the scene that stays.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { MainActor.assumeIsolated { next() } }
+    }
+
+    private static func next() {
+        guard !queue.isEmpty, let scene = GameDirector.shared.currentScene else {
+            showing = false
+            return
+        }
+        showing = true
+        let badge = queue.removeFirst()
+        let top = scene.size.height - max(GameDirector.shared.safeInsets.top, 40)
+
+        let toast = SKNode()
+        toast.zPosition = 5000
+        toast.position = CGPoint(x: scene.size.width / 2, y: scene.size.height + 60)
+        scene.addChild(toast)
+        let width: CGFloat = min(scene.size.width - 32, 340)
+        let lip = SKShapeNode(rectOf: CGSize(width: width, height: 64), cornerRadius: 32)
+        lip.fillColor = UIColor(hex: 0xDCD2C3)
+        lip.strokeColor = .clear
+        lip.position = CGPoint(x: 0, y: -4)
+        toast.addChild(lip)
+        let plate = SKShapeNode(rectOf: CGSize(width: width, height: 64), cornerRadius: 32)
+        plate.fillColor = Palette.tile
+        plate.strokeColor = .clear
+        toast.addChild(plate)
+        let medal = medalNode(badge, radius: 22, unlocked: true)
+        medal.position = CGPoint(x: -width / 2 + 38, y: 0)
+        toast.addChild(medal)
+        let caption = TextNode("BADGE UNLOCKED", size: 11, weight: .heavy, color: Palette.faintText)
+        caption.horizontalAlignmentMode = .left
+        caption.position = CGPoint(x: -width / 2 + 72, y: 11)
+        toast.addChild(caption)
+        let name = TextNode(badge.title, size: 18, weight: .heavy)
+        name.horizontalAlignmentMode = .left
+        name.position = CGPoint(x: -width / 2 + 72, y: -9)
+        toast.addChild(name)
+
+        Sound.shared.play(.star, volume: 0.8)
+        Haptics.success()
+        let drop = SKAction.moveTo(y: top - 40, duration: 0.35)
+        drop.timingMode = .easeOut
+        let lift = SKAction.moveTo(y: scene.size.height + 60, duration: 0.3)
+        lift.timingMode = .easeIn
+        medal.run(.sequence([.wait(forDuration: 0.3), .rotate(byAngle: .pi * 2, duration: 0.5)]))
+        toast.run(.sequence([drop, .wait(forDuration: 2.2), lift, .removeFromParent()])) { next() }
+    }
+}
+
+/// A round medal: a coloured disc with a lip and a white symbol, or a grey "?" while locked.
+func medalNode(_ badge: Badge, radius: CGFloat, unlocked: Bool) -> SKNode {
+    let node = SKNode()
+    let color = unlocked ? badge.color : UIColor(hex: 0xE2DACD)
+    let lip = SKShapeNode(circleOfRadius: radius)
+    lip.fillColor = unlocked ? badge.color.withBrightness(0.8) : UIColor(hex: 0xD3C9BA)
+    lip.strokeColor = .clear
+    lip.position = CGPoint(x: 0, y: -radius * 0.1)
+    node.addChild(lip)
+    let face = SKShapeNode(circleOfRadius: radius)
+    face.fillColor = color
+    face.strokeColor = .clear
+    node.addChild(face)
+    let ring = SKShapeNode(circleOfRadius: radius * 0.8)
+    ring.fillColor = .clear
+    ring.strokeColor = UIColor.white.withAlphaComponent(unlocked ? 0.45 : 0.6)
+    ring.lineWidth = max(1.5, radius * 0.06)
+    node.addChild(ring)
+    let icon = symbolSprite(unlocked ? badge.symbol : "questionmark", size: radius * 0.72,
+                            color: unlocked ? .white : Palette.faintText.withAlphaComponent(0.7))
+    node.addChild(icon)
+    return node
+}
+
+extension UIColor {
+    func withBrightness(_ factor: CGFloat) -> UIColor {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        return UIColor(hue: h, saturation: s, brightness: b * factor, alpha: a)
+    }
+}

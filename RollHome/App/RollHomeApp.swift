@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct LawbreakerApp: App {
+struct RollHomeApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
