@@ -67,6 +67,7 @@ struct SimulatorDebugPanel: View {
                 }
                 Button("Charger") { InputHub.shared.simulateCharger() }
                 Button("Upside") { tiltY = tiltY > 0 ? -0.7 : 0.9 }
+                Button("Sideways") { tiltX = abs(tiltX) > 0.5 ? 0 : -1 }
                 Button("Hide") { open = false }
             }
         }

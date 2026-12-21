@@ -136,7 +136,7 @@ final class HomeScene: SKScene {
 
         let frame = CGRect(x: -10, y: -10, width: width + 20, height: height + 20)
         let side = SKShapeNode(rect: frame.offsetBy(dx: 0, dy: -6), cornerRadius: 22)
-        side.fillColor = UIColor(hex: 0xD6CBBA)
+        side.fillColor = Palette.boardSide
         side.strokeColor = .clear
         board.addChild(side)
         let face = SKShapeNode(rect: frame, cornerRadius: 22)

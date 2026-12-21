@@ -18,8 +18,12 @@ final class MarbleNode: SKNode {
         didSet { if mood != oldValue { showMood() } }
     }
 
-    init(radius: CGFloat) {
+    /// Drawn as a hole with eyes, for the level where you steer the hole.
+    let asHole: Bool
+
+    init(radius: CGFloat, asHole: Bool = false, faceless: Bool = false, skin: MarbleSkin = .current) {
         self.radius = radius
+        self.asHole = asHole
         super.init()
 
         let shadow = SKShapeNode(ellipseOf: CGSize(width: radius * 1.9, height: radius * 0.9))
@@ -30,16 +34,35 @@ final class MarbleNode: SKNode {
         addChild(shadow)
         addChild(body)
 
-        let ball = SKSpriteNode(texture: Self.ballTexture(radius: radius))
-        ball.size = CGSize(width: radius * 2, height: radius * 2)
-        body.addChild(ball)
+        if asHole {
+            shadow.isHidden = true
+            let rim = SKShapeNode(circleOfRadius: radius * 1.2)
+            rim.fillColor = Palette.holeRim
+            rim.strokeColor = .clear
+            body.addChild(rim)
+            let pit = SKShapeNode(circleOfRadius: radius * 1.03)
+            pit.fillColor = Palette.hole
+            pit.strokeColor = .clear
+            body.addChild(pit)
+            let depth = SKShapeNode(circleOfRadius: radius * 0.8)
+            depth.fillColor = UIColor(hex: 0x29231F)
+            depth.strokeColor = .clear
+            depth.position = CGPoint(x: 0, y: -radius * 0.14)
+            body.addChild(depth)
+        } else {
+            let ball = SKSpriteNode(texture: Self.ballTexture(radius: radius, skin: skin))
+            ball.size = CGSize(width: radius * 2, height: radius * 2)
+            body.addChild(ball)
+            skin.decorate(body, radius: radius)
 
-        let shine = SKShapeNode(ellipseOf: CGSize(width: radius * 0.5, height: radius * 0.32))
-        shine.fillColor = UIColor.white.withAlphaComponent(0.6)
-        shine.strokeColor = .clear
-        shine.position = CGPoint(x: -radius * 0.38, y: radius * 0.52)
-        shine.zRotation = 0.5
-        body.addChild(shine)
+            let shine = SKShapeNode(ellipseOf: CGSize(width: radius * 0.5, height: radius * 0.32))
+            shine.fillColor = UIColor.white.withAlphaComponent(0.6)
+            shine.strokeColor = .clear
+            shine.position = CGPoint(x: -radius * 0.38, y: radius * 0.52)
+            shine.zRotation = 0.5
+            body.addChild(shine)
+        }
+        let lightEyes = asHole || skin.darkBody
 
         eyes.position = CGPoint(x: 0, y: radius * 0.08)
         body.addChild(eyes)
@@ -48,6 +71,12 @@ final class MarbleNode: SKNode {
 
             let open = SKNode()
             open.position = spot
+            if lightEyes {
+                let white = SKShapeNode(ellipseOf: CGSize(width: radius * 0.4, height: radius * 0.5))
+                white.fillColor = .white
+                white.strokeColor = .clear
+                open.addChild(white)
+            }
             let pupil = SKShapeNode(ellipseOf: CGSize(width: radius * 0.25, height: radius * 0.37))
             pupil.fillColor = Palette.hole
             pupil.strokeColor = .clear
@@ -60,11 +89,15 @@ final class MarbleNode: SKNode {
             eyes.addChild(open)
             openEyes.append(open)
 
-            closedEyes.append(arcEye(at: spot, bulgeUp: false))
-            happyEyes.append(arcEye(at: spot, bulgeUp: true))
+            closedEyes.append(arcEye(at: spot, bulgeUp: false, light: lightEyes))
+            happyEyes.append(arcEye(at: spot, bulgeUp: true, light: lightEyes))
         }
         showMood()
-        blinkForever()
+        if faceless {
+            eyes.isHidden = true
+        } else {
+            blinkForever()
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -72,13 +105,13 @@ final class MarbleNode: SKNode {
     }
 
     /// A curved line for an eye: bulging down when asleep or shy, up when happy.
-    private func arcEye(at spot: CGPoint, bulgeUp: Bool) -> SKShapeNode {
+    private func arcEye(at spot: CGPoint, bulgeUp: Bool, light: Bool) -> SKShapeNode {
         let w = radius * 0.17
         let path = CGMutablePath()
         path.move(to: CGPoint(x: -w, y: 0))
         path.addQuadCurve(to: CGPoint(x: w, y: 0), control: CGPoint(x: 0, y: bulgeUp ? w * 1.3 : -w * 1.3))
         let eye = SKShapeNode(path: path)
-        eye.strokeColor = Palette.hole
+        eye.strokeColor = light ? .white : Palette.hole
         eye.lineWidth = max(radius * 0.075, 1.5)
         eye.lineCap = .round
         eye.position = spot
@@ -132,10 +165,11 @@ final class MarbleNode: SKNode {
     }
 
     /// A soft radial gradient: a warm highlight up and to the left, deeper at the rim.
-    static func ballTexture(radius: CGFloat) -> SKTexture {
+    static func ballTexture(radius: CGFloat, skin: MarbleSkin = .current) -> SKTexture {
         let size = CGSize(width: radius * 2, height: radius * 2)
         let image = UIGraphicsImageRenderer(size: size).image { context in
-            let colors = [UIColor(hex: 0xFFA48A).cgColor, Palette.marble.cgColor, Palette.marbleEdge.cgColor] as CFArray
+            let tones = skin.colors
+            let colors = [tones.light.cgColor, tones.body.cgColor, tones.rim.cgColor] as CFArray
             guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) else { return }
             context.cgContext.addEllipse(in: CGRect(origin: .zero, size: size))
             context.cgContext.clip()

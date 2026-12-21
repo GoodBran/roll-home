@@ -51,7 +51,14 @@ extension BoardScene {
                 MainActor.assumeIsolated { self?.charged() }
             })
             marbleView?.mood = .asleep
-        case .flip, .mirror, .reverse, .turn, .spin, .lag, .step, .wrap, .liar, .dark, .runaway, .patient, .meta:
+        case .twins:
+            marbleView?.mood = .asleep
+        case .bigscreen:
+            input.startMotion(for: self)
+        case .fold:
+            view?.isMultipleTouchEnabled = true
+        case .flip, .mirror, .reverse, .turn, .spin, .lag, .step, .wrap, .liar, .dark, .runaway, .patient, .meta,
+             .whoshome, .dice, .shadow, .arrows, .pillow, .peel:
             break
         }
         nextHintAt = 20
@@ -65,6 +72,7 @@ extension BoardScene {
         input.stopProximity(for: self)
         if level.twist == .snap { input.onScreenshot = nil }
         if level.twist == .charge { UIDevice.current.isBatteryMonitoringEnabled = false }
+        if level.twist == .fold { view?.isMultipleTouchEnabled = false }
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers.removeAll()
         removeAction(forKey: "snore")
@@ -94,6 +102,8 @@ extension BoardScene {
             if faceDownFor > 0.5 { rollHome(after: 0.2, secondsPerCell: 0.07) }
         case .charge:
             updateChargeHold()
+        case .bigscreen:
+            updateSideways(dt)
         default:
             break
         }
@@ -153,7 +163,8 @@ extension BoardScene {
     /// Returns true when the twist swallowed the swipe instead of sliding the marble.
     func twistHandledSwipe(_ direction: Direction) -> Bool {
         switch level.twist {
-        case .none, .step, .wrap, .liar, .dark, .runaway:
+        case .none, .step, .wrap, .liar, .dark, .runaway,
+             .twins, .whoshome, .dice, .shadow, .arrows, .pillow, .peel, .bigscreen, .fold:
             return false
         case .flip, .mirror, .reverse, .turn, .spin:
             slide(mapped(direction))
@@ -212,7 +223,7 @@ extension BoardScene {
 
     /// The twist was seen through: the clock stops, and the marble plays the solution by itself.
     func rollHome(after delay: TimeInterval, secondsPerCell: TimeInterval) {
-        guard state == .ready, !autoSolving, let path = level.solution(from: gridPos, holeIndex: holeIndex) else { return }
+        guard state == .ready, !autoSolving, let path = level.swipes(from: play) else { return }
         autoSolving = true
         if finishedAt == nil { finishedAt = elapsed }
         hiding = false
@@ -275,7 +286,7 @@ extension BoardScene {
         bolt.position = CGPoint(x: marble.position.x, y: marble.position.y + marbleRadius * 2.2)
         bolt.zPosition = 40
         bolt.setScale(0)
-        addChild(bolt)
+        boardLayer.addChild(bolt)
         bolt.run(.sequence([.scale(to: 1.3, duration: 0.15), .scale(to: 1, duration: 0.1), .wait(forDuration: 0.5), .fadeOut(withDuration: 0.2), .removeFromParent()]))
         Sound.shared.play(.boing, volume: 0.8)
         Haptics.tap(.rigid)
@@ -306,7 +317,7 @@ extension BoardScene {
             fill.position = CGPoint(x: -14, y: 0)
             fill.name = "fill"
             meter.addChild(fill)
-            addChild(meter)
+            boardLayer.addChild(meter)
             chargeMeter = meter
         }
         chargeMeter?.position = CGPoint(x: marble.position.x, y: marble.position.y + marbleRadius * 2)
@@ -441,7 +452,7 @@ extension BoardScene {
             let z = TextNode("z", size: CGFloat.random(in: 13...17), weight: .bold, color: Palette.faintText)
             z.position = CGPoint(x: self.marble.position.x + self.marbleRadius * 0.7, y: self.marble.position.y + self.marbleRadius)
             z.zPosition = 30
-            self.addChild(z)
+            self.boardLayer.addChild(z)
             z.run(.sequence([
                 .group([.moveBy(x: 14, y: 34, duration: 1.6), .sequence([.wait(forDuration: 0.8), .fadeOut(withDuration: 0.8)])]),
                 .removeFromParent(),
@@ -477,7 +488,7 @@ extension BoardScene {
                 chevron.alpha = 0.5
                 chevron.position = point(spot)
                 chevron.zPosition = 1
-                addChild(chevron)
+                boardLayer.addChild(chevron)
             }
         }
     }
@@ -525,11 +536,9 @@ extension BoardScene {
         let rock = SKAction.sequence([.rotate(toAngle: 0.45, duration: 0.4), .rotate(toAngle: -0.45, duration: 0.7), .rotate(toAngle: 0, duration: 0.4)])
         let pulse = SKAction.repeat(.sequence([.scale(to: 1.18, duration: 0.25), .scale(to: 1, duration: 0.25)]), count: 3)
 
-        switch level.twist {
-        case .none, .flip, .mirror, .reverse, .turn, .spin, .lag, .step, .wrap, .liar, .dark, .runaway:
-            // Demonstrate the swipe that makes the real solution's next move. On a twist
-            // level that is a swipe the hand performs with a straight face.
-            guard let next = level.solution(from: gridPos, holeIndex: holeIndex)?.first else { return }
+        // Demonstrate the swipe that makes the real solution's next move. On a twist
+        // level that is a swipe the hand performs with a straight face.
+        func swipeHand(_ next: Direction) {
             let swipe = [Direction.up, .down, .left, .right].first { mapped($0) == next } ?? next
             let hand = symbolSprite("hand.point.up.left.fill", size: 38, color: color)
             hand.position = CGPoint(x: marble.position.x + 18, y: max(marble.position.y - 34, safe.bottom + 24))
@@ -542,6 +551,50 @@ extension BoardScene {
             )
             move.timingMode = .easeInEaseOut
             hand.run(.sequence([.fadeIn(withDuration: 0.2), move, .fadeOut(withDuration: 0.25), .removeFromParent()]))
+        }
+        let firstAction = level.solution(from: play)?.first
+
+        switch level.twist {
+        case .none, .flip, .mirror, .reverse, .turn, .spin, .lag, .step, .wrap, .liar, .dark, .runaway,
+             .twins, .whoshome, .dice, .shadow, .arrows, .pillow:
+            if let next = firstAction?.direction { swipeHand(next) }
+        case .peel:
+            guard !play.peeled, let curl = curlNode else {
+                if let next = firstAction?.direction { swipeHand(next) }
+                return
+            }
+            // A hand lifting the corner of the board.
+            let corner = boardLayer.convert(curl.position, to: self)
+            let hand = symbolSprite("hand.point.up.left.fill", size: 38, color: color)
+            hand.position = CGPoint(x: corner.x - 22, y: corner.y + 6)
+            hand.alpha = 0
+            node.addChild(hand)
+            let drag = SKAction.moveBy(x: -cellSize.width * 2, y: cellSize.height * 2, duration: 0.7)
+            drag.timingMode = .easeInEaseOut
+            hand.run(.sequence([.fadeIn(withDuration: 0.2), drag, .fadeOut(withDuration: 0.25), .removeFromParent()]))
+        case .fold:
+            guard firstAction == .fold else {
+                if let next = firstAction?.direction { swipeHand(next) }
+                return
+            }
+            // Two fingers pinching the board together.
+            let middle = CGPoint(x: size.width / 2, y: gridRect.midY)
+            for side in [1.0, -1.0] as [CGFloat] {
+                let finger = symbolSprite("hand.point.up.left.fill", size: 34, color: color)
+                finger.zRotation = side > 0 ? .pi : 0
+                finger.position = CGPoint(x: middle.x + 20 * side, y: middle.y + 150 * side)
+                finger.alpha = 0
+                node.addChild(finger)
+                let pinch = SKAction.moveBy(x: 0, y: -100 * side, duration: 0.7)
+                pinch.timingMode = .easeInEaseOut
+                finger.run(.sequence([.fadeIn(withDuration: 0.2), pinch, .fadeOut(withDuration: 0.25), .removeFromParent()]))
+            }
+        case .bigscreen:
+            if boardAngle == 0 {
+                badge("iphone", seconds: 1.6, .sequence([.rotate(toAngle: -.pi / 2, duration: 0.7), .wait(forDuration: 0.5), .rotate(toAngle: 0, duration: 0.4)]))
+            } else if let next = firstAction?.direction {
+                swipeHand(next)
+            }
         case .tilt:
             badge("iphone", seconds: 1.5, rock)
         case .sleepy:

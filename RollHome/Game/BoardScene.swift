@@ -15,14 +15,37 @@ final class BoardScene: SKScene {
     /// The smaller tile side, for sizing round things (marble, hole) and gaps.
     private(set) var cell: CGFloat = 40
     private(set) var gridRect = CGRect.zero
+    /// The board's outline, a little bigger than the grid.
+    private(set) var boardFrame = CGRect.zero
     private var barBottom: CGFloat = 0
     private(set) var marbleRadius: CGFloat = 14
-    let marble = SKNode()
+    /// Everything on the board: tiles, blocks, the hole and the marble. It turns as one on
+    /// the sideways level. `point(_:)` gives positions in this layer.
+    let boardLayer = SKNode()
+    /// The marble the next swipe moves. On twins levels the two marbles swap places in here.
+    private(set) var marble = SKNode()
     /// The marble's face and body, inside `marble`.
-    var marbleView: MarbleNode?
+    private(set) var marbleView: MarbleNode?
+    /// The die, on dice levels, inside `marble`.
+    var dieView: DieNode?
+    /// The other marble on twins levels.
+    private(set) var twinNode: SKNode?
+    private(set) var twinView: MarbleNode?
     /// The hole and its rim, moved as one on runaway levels.
     let holeNode = SKNode()
-    private var blockNodes: [Cell: SKNode] = [:]
+    /// The hole painted on a peel level's sticker.
+    var paintedHoleNode: SKNode?
+    /// The curled corner of a peel level's sticker.
+    var curlNode: SKNode?
+    /// The dashed crease across a fold level's board.
+    var creaseNode: SKNode?
+    /// Fold levels draw the board as two halves: top, then bottom.
+    var halfBoards: [SKNode] = []
+    var blockNodes: [Cell: SKNode] = [:]
+    var shadowNodes: [Cell: SKNode] = [:]
+    var pillowNodes: [Cell: SKNode] = [:]
+    var arrowNodes: [Cell: SKNode] = [:]
+    var dotNodes: [Cell: SKNode] = [:]
     private var revealed = Set<Cell>()
     private var statusText: TextNode?
     private var shownTenths = -1
@@ -35,9 +58,13 @@ final class BoardScene: SKScene {
     // Play state
     enum State { case ready, moving, won }
     var state = State.ready
-    var gridPos: Cell
-    var holeIndex = 0
-    var currentHole: Cell { level.holes[holeIndex] }
+    var play: PlayState
+    var gridPos: Cell {
+        get { play.marble }
+        set { play.marble = newValue }
+    }
+    var holeIndex: Int { play.hole }
+    var currentHole: Cell { level.holeCell(play) ?? level.hole }
     var moves = 0 {
         didSet {
             refreshStatus(force: true)
@@ -50,6 +77,8 @@ final class BoardScene: SKScene {
     var playTime: TimeInterval { finishedAt ?? elapsed }
     private var lastTime: TimeInterval?
     private var touchStart: CGPoint?
+    /// The current touch was used by a gesture (a pinch or a peel), not a swipe.
+    var touchUsed = false
 
     // Twist state, used by BoardScene+Twists.swift
     var freePos = CGPoint.zero
@@ -75,11 +104,18 @@ final class BoardScene: SKScene {
     var observers: [NSObjectProtocol] = []
     var squishes = 0
     private var bumps = 0
+    /// Fold levels: the finger spread when a pinch began.
+    var pinchStart: CGFloat?
+    /// Peel levels: where a drag from the curled corner began.
+    var peelStart: CGPoint?
+    /// Sideways level: the angle the board is turned to, and how long the phone has agreed.
+    var boardAngle: CGFloat = 0
+    var angleVotes: (angle: CGFloat, since: TimeInterval) = (0, 0)
 
     init(level: Level, index: Int) {
         self.level = level
         self.index = index
-        gridPos = level.start
+        play = level.initialState
         super.init(size: .zero)
     }
 
@@ -92,7 +128,7 @@ final class BoardScene: SKScene {
         return UIEdgeInsets(top: max(insets.top, 40), left: insets.left, bottom: max(insets.bottom, 16), right: insets.right)
     }
 
-    /// Scene position of the centre of a board cell. Works for cells just off the board too.
+    /// Board-layer position of the centre of a board cell. Works for cells just off the board too.
     func point(_ cell: Cell) -> CGPoint {
         CGPoint(
             x: gridRect.minX + (CGFloat(cell.c) + 0.5) * cellSize.width,
@@ -114,17 +150,10 @@ final class BoardScene: SKScene {
         backgroundColor = Palette.background
         anchorPoint = .zero
         addChild(backdrop(size: size))
+        addChild(boardLayer)
         buildTopBar()
         buildBoard()
-        marble.position = point(level.start)
-        marble.zPosition = 20
-        addChild(marble)
-        let look = MarbleNode(radius: marbleRadius)
-        marble.addChild(look)
-        marbleView = look
-        // The marble drops onto the board a beat after the blocks.
-        marble.setScale(0)
-        marble.run(.sequence([.wait(forDuration: 0.25), .scale(to: 1.18, duration: 0.14), .scale(to: 0.94, duration: 0.08), .scale(to: 1, duration: 0.08)]))
+        buildMarbles()
         showBanner()
         twistDidStart()
     }
@@ -196,7 +225,7 @@ final class BoardScene: SKScene {
     /// A big "Level 7" that pops up over the board as the level opens, then floats away.
     private func showBanner() {
         let banner = SKNode()
-        banner.position = CGPoint(x: size.width / 2, y: gridRect.midY + 30)
+        banner.position = CGPoint(x: size.width / 2, y: (barBottom + safe.bottom) / 2 + 30)
         banner.zPosition = 600
         addChild(banner)
         let plate = SKShapeNode(rectOf: CGSize(width: 210, height: 86), cornerRadius: 28)
@@ -221,40 +250,100 @@ final class BoardScene: SKScene {
         ]))
     }
 
+    /// A tray: a thick side, a face and a lit edge.
+    private func boardSurface(_ rect: CGRect, corners: UIRectCorner = .allCorners) -> SKNode {
+        let node = SKNode()
+        func shape(_ r: CGRect, _ radius: CGFloat) -> CGPath {
+            UIBezierPath(roundedRect: r, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius)).cgPath
+        }
+        let side = SKShapeNode(path: shape(rect.offsetBy(dx: 0, dy: -6), 26))
+        side.fillColor = Palette.boardSide
+        side.strokeColor = .clear
+        node.addChild(side)
+        let face = SKShapeNode(path: shape(rect, 26))
+        face.fillColor = Palette.board
+        face.strokeColor = .clear
+        node.addChild(face)
+        let lit = SKShapeNode(path: shape(rect.insetBy(dx: 1.5, dy: 1.5), 24.5))
+        lit.fillColor = .clear
+        lit.strokeColor = UIColor.white.withAlphaComponent(0.5)
+        lit.lineWidth = 2
+        node.addChild(lit)
+        return node
+    }
+
     private func buildBoard() {
         // A framed board under the top bar. It stops well above the home bar, so swipes
         // near the bottom don't fight the system's home gesture.
-        let frame = CGRect(x: 10, y: safe.bottom + 44, width: size.width - 20, height: barBottom - 10 - (safe.bottom + 44))
+        let space = CGRect(x: 10, y: safe.bottom + 44, width: size.width - 20, height: barBottom - 10 - (safe.bottom + 44))
         let pad: CGFloat = 8
-        gridRect = frame.insetBy(dx: pad, dy: pad)
+        if level.twist == .bigscreen {
+            // Square tiles sized so six columns fill the screen. The rest runs off the right edge.
+            let side = (space.width - 2 * pad) / 6
+            let height = side * CGFloat(level.rows)
+            gridRect = CGRect(x: space.minX + pad, y: space.midY - height / 2, width: side * CGFloat(level.cols), height: height)
+            boardFrame = gridRect.insetBy(dx: -pad, dy: -pad)
+        } else {
+            boardFrame = space
+            gridRect = space.insetBy(dx: pad, dy: pad)
+        }
         cellSize = CGSize(width: gridRect.width / CGFloat(level.cols), height: gridRect.height / CGFloat(level.rows))
         cell = min(cellSize.width, cellSize.height)
         marbleRadius = cell * 0.34
 
-        // The board has a little thickness and a lit top edge, like a wooden tray.
-        let side = SKShapeNode(rect: frame.offsetBy(dx: 0, dy: -6), cornerRadius: 26)
-        side.fillColor = UIColor(hex: 0xD6CBBA)
-        side.strokeColor = .clear
-        addChild(side)
-        let board = SKShapeNode(rect: frame, cornerRadius: 26)
-        board.fillColor = Palette.board
-        board.strokeColor = .clear
-        addChild(board)
-        let lit = SKShapeNode(rect: frame.insetBy(dx: 1.5, dy: 1.5), cornerRadius: 24.5)
-        lit.fillColor = .clear
-        lit.strokeColor = UIColor.white.withAlphaComponent(0.5)
-        lit.lineWidth = 2
-        addChild(lit)
+        if level.twist == .fold {
+            // Two halves that happen to meet in the middle, with a faint crease.
+            let mid = gridRect.midY
+            let top = CGRect(x: boardFrame.minX, y: mid, width: boardFrame.width, height: boardFrame.maxY - mid)
+            let bottom = CGRect(x: boardFrame.minX, y: boardFrame.minY, width: boardFrame.width, height: mid - boardFrame.minY)
+            // UIBezierPath names corners in UIKit's y-down space, so in SpriteKit's y-up
+            // space ".bottom" corners land on top. Round the outer edges, keep the crease square.
+            for (rect, corners) in [(top, UIRectCorner([.bottomLeft, .bottomRight])), (bottom, UIRectCorner([.topLeft, .topRight]))] {
+                let half = boardSurface(rect, corners: corners)
+                boardLayer.addChild(half)
+                halfBoards.append(half)
+            }
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: boardFrame.minX + 6, y: mid))
+            path.addLine(to: CGPoint(x: boardFrame.maxX - 6, y: mid))
+            let crease = SKShapeNode(path: path.copy(dashingWithPhase: 0, lengths: [7, 6]))
+            crease.strokeColor = Palette.blockEdge.withAlphaComponent(0.45)
+            crease.lineWidth = 1.5
+            crease.zPosition = 1
+            boardLayer.addChild(crease)
+            creaseNode = crease
+        } else {
+            boardLayer.addChild(boardSurface(boardFrame))
+        }
 
         decorateBoard()
         if level.twist != .breeze { drawGridDots() }
         buildHole()
+        if let painted = level.paintedHole {
+            let node = holeLook(dark: false)
+            node.position = point(painted)
+            node.zPosition = 2
+            boardLayer.addChild(node)
+            paintedHoleNode = node
+            popIn(node, after: 0.15)
+        }
 
         let blocks = level.blocks.sorted { ($0.r, $0.c) < ($1.r, $1.c) }
         for (i, block) in blocks.enumerated() {
             let rect = blockRect(block)
-            let center = CGPoint(x: rect.midX, y: rect.midY)
-            let local = rect.offsetBy(dx: -center.x, dy: -center.y)
+            var center = CGPoint(x: rect.midX, y: rect.midY)
+            if level.twist == .shadow {
+                // The shadow is where the block really is. The block floats a cell up and left.
+                let shade = SKShapeNode(rect: rect.offsetBy(dx: -center.x, dy: -center.y), cornerRadius: cell * 0.2)
+                shade.fillColor = UIColor(hex: 0x3B342E, alpha: 0.16)
+                shade.strokeColor = .clear
+                shade.position = center
+                shade.zPosition = 3
+                boardLayer.addChild(shade)
+                shadowNodes[block] = shade
+                center = CGPoint(x: center.x - cellSize.width, y: center.y + cellSize.height)
+            }
+            let local = rect.offsetBy(dx: -rect.midX, dy: -rect.midY)
             let radius = cell * 0.2
             let node = SKNode()
             node.position = center
@@ -274,18 +363,44 @@ final class BoardScene: SKScene {
             shine.fillColor = UIColor.white.withAlphaComponent(0.22)
             shine.strokeColor = .clear
             node.addChild(shine)
-            addChild(node)
+            boardLayer.addChild(node)
             blockNodes[block] = node
-            // Blocks drop into place one after another when the level opens.
-            node.setScale(0.4)
-            node.alpha = 0
-            node.position.y += 18
-            let fall = SKAction.group([.scale(to: 1, duration: 0.26), .moveBy(x: 0, y: -18, duration: 0.26), .fadeIn(withDuration: 0.12)])
-            fall.timingMode = .easeOut
-            node.run(.sequence([.wait(forDuration: 0.01 * Double(i)), fall]))
+            dropIn(node, order: i)
         }
-
+        for (i, spot) in level.pillows.sorted(by: { ($0.r, $0.c) < ($1.r, $1.c) }).enumerated() {
+            let node = pillowNode(size: CGSize(width: cellSize.width - cell * 0.08, height: cellSize.height - cell * 0.08))
+            node.position = point(spot)
+            node.zPosition = 5
+            node.zRotation = i % 2 == 0 ? 0.05 : -0.04
+            boardLayer.addChild(node)
+            pillowNodes[spot] = node
+            dropIn(node, order: blocks.count + i)
+        }
+        for (spot, direction) in level.arrows {
+            let node = arrowTile(size: cellSize, pointing: direction)
+            node.position = point(spot)
+            node.zPosition = 1.5
+            boardLayer.addChild(node)
+            arrowNodes[spot] = node
+            popIn(node, after: 0.2)
+        }
+        if level.twist == .peel { buildCurl() }
         if level.twist == .dark { buildDarkness() }
+    }
+
+    /// Blocks drop into place one after another when the level opens.
+    private func dropIn(_ node: SKNode, order: Int) {
+        node.setScale(0.4)
+        node.alpha = 0
+        node.position.y += 18
+        let fall = SKAction.group([.scale(to: 1, duration: 0.26), .moveBy(x: 0, y: -18, duration: 0.26), .fadeIn(withDuration: 0.12)])
+        fall.timingMode = .easeOut
+        node.run(.sequence([.wait(forDuration: 0.01 * Double(order)), fall]))
+    }
+
+    private func popIn(_ node: SKNode, after delay: TimeInterval) {
+        node.setScale(0)
+        node.run(.sequence([.wait(forDuration: delay), .scale(to: 1.15, duration: 0.16), .scale(to: 1, duration: 0.1)]))
     }
 
     /// Faint dots at each open spot, so the grid reads at a glance.
@@ -293,27 +408,27 @@ final class BoardScene: SKScene {
         for r in 0..<level.rows {
             for c in 0..<level.cols {
                 let spot = Cell(c: c, r: r)
-                guard !level.blocks.contains(spot), !level.holes.contains(spot) else { continue }
+                guard !level.blocks.contains(spot), !level.holes.contains(spot), !level.pillows.contains(spot),
+                      level.arrows[spot] == nil, spot != level.paintedHole else { continue }
                 let dot = SKShapeNode(circleOfRadius: max(2, cell * 0.035))
                 dot.fillColor = Palette.blockEdge.withAlphaComponent(0.4)
                 dot.strokeColor = .clear
                 dot.position = point(spot)
                 dot.zPosition = 1
-                addChild(dot)
+                boardLayer.addChild(dot)
+                dotNodes[spot] = dot
             }
         }
     }
 
-    private func buildHole() {
-        holeNode.position = point(currentHole)
-        // Above the darkness on dark levels, so the goal is the one thing you can see.
-        holeNode.zPosition = level.twist == .dark ? 30 : 2
-        addChild(holeNode)
+    /// A hole: rim, pit and a slow ripple.
+    private func holeLook(dark: Bool) -> SKNode {
+        let node = SKNode()
         let ring = SKShapeNode(circleOfRadius: cell * 0.41)
-        ring.strokeColor = level.twist == .dark ? Palette.star : Palette.holeRim
+        ring.strokeColor = dark ? Palette.star : Palette.holeRim
         ring.fillColor = .clear
         ring.lineWidth = 3
-        holeNode.addChild(ring)
+        node.addChild(ring)
         // A slow ripple, so the goal catches the eye without shouting.
         ring.run(.repeatForever(.sequence([
             .group([.scale(to: 1.45, duration: 1.4), .fadeOut(withDuration: 1.4)]),
@@ -322,18 +437,80 @@ final class BoardScene: SKScene {
         let rim = SKShapeNode(circleOfRadius: cell * 0.41)
         rim.fillColor = Palette.holeRim
         rim.strokeColor = .clear
-        holeNode.addChild(rim)
+        node.addChild(rim)
         let hole = SKShapeNode(circleOfRadius: cell * 0.35)
         hole.fillColor = Palette.hole
         hole.strokeColor = .clear
-        holeNode.addChild(hole)
+        node.addChild(hole)
         let depth = SKShapeNode(circleOfRadius: cell * 0.27)
         depth.fillColor = UIColor(hex: 0x29231F)
         depth.strokeColor = .clear
         depth.position = CGPoint(x: 0, y: -cell * 0.05)
-        holeNode.addChild(depth)
-        holeNode.setScale(0)
-        holeNode.run(.sequence([.wait(forDuration: 0.15), .scale(to: 1.15, duration: 0.16), .scale(to: 1, duration: 0.1)]))
+        node.addChild(depth)
+        return node
+    }
+
+    private func buildHole() {
+        holeNode.position = point(currentHole)
+        // Above the darkness on dark levels, so the goal is the one thing you can see.
+        holeNode.zPosition = level.twist == .dark ? 30 : 2
+        boardLayer.addChild(holeNode)
+        if level.twist == .whoshome {
+            // The goal looks exactly like the marble, minus the eyes.
+            let ball = MarbleNode(radius: marbleRadius, faceless: true)
+            ball.name = "goal"
+            holeNode.addChild(ball)
+        } else {
+            holeNode.addChild(holeLook(dark: level.twist == .dark))
+        }
+        if level.twist == .dice {
+            // Six faint pips pressed into the rim: the only clue.
+            for k in 0..<6 {
+                let angle = CGFloat(k) / 6 * .pi * 2 + .pi / 6
+                let pip = SKShapeNode(circleOfRadius: max(1.5, cell * 0.028))
+                pip.fillColor = Palette.blockEdge
+                pip.strokeColor = .clear
+                pip.position = CGPoint(x: cos(angle) * cell * 0.38, y: sin(angle) * cell * 0.38)
+                holeNode.addChild(pip)
+            }
+        }
+        if level.twist == .peel {
+            // Under the sticker until it comes off.
+            holeNode.isHidden = true
+        } else {
+            popIn(holeNode, after: 0.15)
+        }
+    }
+
+    private func buildMarbles() {
+        if level.twist == .dice {
+            let die = DieNode(side: cell * 0.7, top: play.die?.top ?? 1)
+            marble.addChild(die)
+            dieView = die
+        } else {
+            let look = MarbleNode(radius: marbleRadius, asHole: level.twist == .whoshome)
+            marble.addChild(look)
+            marbleView = look
+        }
+        marble.position = point(level.start)
+        marble.zPosition = 20
+        boardLayer.addChild(marble)
+        // The marble drops onto the board a beat after the blocks.
+        marble.setScale(0)
+        marble.run(.sequence([.wait(forDuration: 0.25), .scale(to: 1.18, duration: 0.14), .scale(to: 0.94, duration: 0.08), .scale(to: 1, duration: 0.08)]))
+
+        if let start = level.twinStart {
+            let node = SKNode()
+            let look = MarbleNode(radius: marbleRadius)
+            node.addChild(look)
+            node.position = point(start)
+            node.zPosition = 20
+            boardLayer.addChild(node)
+            twinNode = node
+            twinView = look
+            node.setScale(0)
+            node.run(.sequence([.wait(forDuration: 0.32), .scale(to: 1.18, duration: 0.14), .scale(to: 1, duration: 0.1)]))
+        }
     }
 
     /// A dark sheet with a soft round window of light that follows the marble.
@@ -355,7 +532,7 @@ final class BoardScene: SKScene {
         sheet.position = point(level.start)
         sheet.alpha = 0
         sheet.run(.sequence([.wait(forDuration: 0.7), .fadeIn(withDuration: 0.6)]))
-        addChild(sheet)
+        boardLayer.addChild(sheet)
         darkness = sheet
     }
 
@@ -368,14 +545,15 @@ final class BoardScene: SKScene {
         trailClock -= dt
         let freeRolling = level.twist == .tilt || level.twist == .breeze
         let fast = state == .moving || (freeRolling && hypot(freeVel.dx, freeVel.dy) > 220)
-        guard fast, trailClock <= 0, marble.alpha > 0.9 else { return }
+        guard fast, trailClock <= 0, marble.alpha > 0.9, level.twist != .dice else { return }
         trailClock = 0.024
         let ghost = SKShapeNode(circleOfRadius: marbleRadius * 0.82)
-        ghost.fillColor = Palette.marble.withAlphaComponent(0.2)
+        let tone = level.twist == .whoshome ? Palette.hole : MarbleSkin.current.colors.body
+        ghost.fillColor = tone.withAlphaComponent(0.2)
         ghost.strokeColor = .clear
         ghost.position = marble.position
         ghost.zPosition = 15
-        addChild(ghost)
+        boardLayer.addChild(ghost)
         ghost.run(.sequence([.group([.scale(to: 0.3, duration: 0.26), .fadeOut(withDuration: 0.26)]), .removeFromParent()]))
     }
 
@@ -384,31 +562,54 @@ final class BoardScene: SKScene {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
         let point = touch.location(in: self)
+        if (event?.allTouches?.count ?? 1) >= 2 {
+            gestureTouchesBegan(event?.allTouches ?? touches)
+            return
+        }
         touchStart = point
-        if overlay == nil, state != .won { twistTouchBegan(point) }
+        touchUsed = false
+        if overlay == nil, state != .won {
+            gestureTouchBegan(point)
+            twistTouchBegan(point)
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard overlay == nil, state != .won else { return }
+        gestureTouchesMoved(event?.allTouches ?? touches)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let stillDown = event?.allTouches?.filter { $0.phase != .ended && $0.phase != .cancelled }.count ?? 0
+        if stillDown == 0 { pinchStart = nil }
         guard let touch = touches.first, let start = touchStart else { return }
         touchStart = nil
+        peelStart = nil
         twistTouchEnded()
         let end = touch.location(in: self)
         if let overlay {
             overlay.handleTap(end)
             return
         }
+        guard !touchUsed else { return }
         let dx = end.x - start.x
         let dy = end.y - start.y
         if hypot(dx, dy) < 22 {
             handleTap(end)
             return
         }
-        let direction: Direction = abs(dx) > abs(dy) ? (dx > 0 ? .right : .left) : (dy > 0 ? .up : .down)
+        // A turned board turns the swipe with it.
+        let angle = -boardLayer.zRotation
+        let bx = dx * cos(angle) - dy * sin(angle)
+        let by = dx * sin(angle) + dy * cos(angle)
+        let direction: Direction = abs(bx) > abs(by) ? (bx > 0 ? .right : .left) : (by > 0 ? .up : .down)
         handleSwipe(direction)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touchStart = nil
+        peelStart = nil
+        pinchStart = nil
         twistTouchEnded()
     }
 
@@ -433,107 +634,184 @@ final class BoardScene: SKScene {
 
     // MARK: Moving
 
-    /// The cells the marble passes through, in order, ending where it stops.
-    /// On wrap levels a cell index may run off the board; `point` places it just outside.
-    private func path(from start: Cell, to end: Cell, _ direction: Direction, steps: Int) -> [Cell] {
-        var cells: [Cell] = []
-        var current = start
-        for _ in 0..<steps {
-            current = Cell(c: current.c + direction.step.dc, r: current.r + direction.step.dr)
-            if level.twist == .wrap {
-                current = Cell(c: (current.c + level.cols) % level.cols, r: (current.r + level.rows) % level.rows)
-            }
-            cells.append(current)
-        }
-        return cells
-    }
-
-    private func stepCount(from start: Cell, to end: Cell, _ direction: Direction) -> Int {
-        guard start != end else { return 0 }
-        var count = 0
-        var current = start
-        repeat {
-            current = Cell(c: current.c + direction.step.dc, r: current.r + direction.step.dr)
-            current = Cell(c: (current.c + level.cols) % level.cols, r: (current.r + level.rows) % level.rows)
-            count += 1
-        } while current != end && count < level.cols + level.rows
-        return count
-    }
-
     /// Slides the marble on the grid. `then` runs when it stops somewhere other than the hole.
     func slide(_ direction: Direction, secondsPerCell: TimeInterval = 0.055, then: (() -> Void)? = nil) {
-        let start = gridPos
-        let result = level.slide(from: start, direction, holeIndex: holeIndex)
-        if result.end == start, !result.intoHole {
+        let before = play
+        guard let result = level.move(before, direction), let end = result.route.last else {
             bump(direction)
             return
         }
         moves += 1
         state = .moving
-        let steps = level.twist == .wrap
-            ? stepCount(from: start, to: result.end, direction)
-            : abs(result.end.c - start.c) + abs(result.end.r - start.r)
-        let cells = path(from: start, to: result.end, direction, steps: steps)
-        gridPos = result.end
-        let dx = CGFloat(direction.step.dc)
-        let dy = CGFloat(-direction.step.dr)
-        let horizontal = direction.step.dc != 0
+        play = result.state
+        let route = result.route
+        let start = before.marble
+        let steps = route.count
         let duration = 0.08 + secondsPerCell * Double(steps)
-        marbleView?.stretch(horizontal: horizontal)
-        marbleView?.look(dx, dy, hold: duration)
+        // Which way it is heading at the end, for the squash and the dust.
+        let last = steps >= 2 ? route[steps - 2] : start
+        var finalDirection = direction
+        if level.twist != .wrap, let heading = Direction.allCases.first(where: { $0.step.dc == end.c - last.c && $0.step.dr == end.r - last.r }) {
+            finalDirection = heading
+        }
+        marbleView?.stretch(horizontal: direction.step.dc != 0)
+        marbleView?.look(CGFloat(direction.step.dc), CGFloat(-direction.step.dr), hold: duration)
         Sound.shared.play(.roll, volume: min(0.35 + 0.08 * Float(steps), 0.85))
 
-        // Fake blocks give themselves away as the marble rolls through them.
-        for (i, spot) in cells.enumerated() where level.ghosts.contains(spot) {
-            run(.wait(forDuration: 0.08 + secondsPerCell * Double(i))) { [weak self] in self?.revealGhost(spot) }
+        // Fake blocks give themselves away as the marble rolls through them; painted holes wobble.
+        for (i, spot) in route.enumerated() {
+            let at = 0.08 + secondsPerCell * Double(i)
+            if level.ghosts.contains(spot) {
+                run(.wait(forDuration: at)) { [weak self] in self?.revealGhost(spot) }
+            }
+            if spot == level.paintedHole, !play.peeled {
+                run(.wait(forDuration: at)) { [weak self] in self?.rollOverPaint() }
+            }
         }
 
         let finish = { [weak self] in
             guard let self else { return }
-            if result.intoHole {
+            if result.rolledIn {
                 self.dropIntoHole()
                 return
             }
-            Haptics.tap(.light)
-            Sound.shared.play(.knock, volume: 0.8)
-            self.marbleView?.squash(horizontal: horizontal)
-            let contact = CGPoint(x: self.marble.position.x + dx * self.marbleRadius, y: self.marble.position.y + dy * self.marbleRadius)
-            dustPuff(at: contact, in: self, toward: dx, dy, size: self.cell)
-            // An invisible wall shows its outline once it has been hit.
-            let beyond = Cell(c: result.end.c + direction.step.dc, r: result.end.r + direction.step.dr)
+            let horizontal = finalDirection.step.dc != 0
+            let dx = CGFloat(finalDirection.step.dc)
+            let dy = CGFloat(-finalDirection.step.dr)
+            if self.level.twist == .dice {
+                Sound.shared.play(.knock, volume: 0.6)
+                if end == self.level.holeCell(before) { self.dieView?.rattle() }
+            } else {
+                Haptics.tap(.light)
+                Sound.shared.play(.knock, volume: 0.8)
+                self.marbleView?.squash(horizontal: horizontal)
+                let contact = CGPoint(x: self.marble.position.x + dx * self.marbleRadius, y: self.marble.position.y + dy * self.marbleRadius)
+                dustPuff(at: contact, in: self.boardLayer, toward: dx, dy, size: self.cell)
+            }
+            // An invisible wall shows its outline once it has been hit; a shadow darkens.
+            let beyond = Cell(c: end.c + finalDirection.step.dc, r: end.r + finalDirection.step.dr)
             if self.level.invisibleWalls.contains(beyond) { self.revealWall(beyond) }
-            self.moveHoleIfRunaway {
+            self.flashShadow(beyond)
+            if self.level.twist == .twins { self.swapTwins() }
+            self.moveHoleIfRunaway(from: before.hole, caught: result.caught) {
                 self.state = .ready
                 then?()
             }
         }
 
-        if level.twist == .wrap, let wrapAt = cells.indices.first(where: { i in
-            let prev = i == 0 ? start : cells[i - 1]
-            return abs(cells[i].c - prev.c) > 1 || abs(cells[i].r - prev.r) > 1
+        if level.twist == .dice {
+            dieView?.tumble(direction, to: play.die?.top ?? 1, duration: 0.2)
+            let move = SKAction.move(to: point(end), duration: 0.2)
+            move.timingMode = .easeInEaseOut
+            marble.run(move, completion: finish)
+            return
+        }
+
+        if level.twist == .wrap, let wrapAt = route.indices.first(where: { i in
+            let prev = i == 0 ? start : route[i - 1]
+            return abs(route[i].c - prev.c) > 1 || abs(route[i].r - prev.r) > 1
         }) {
             // Roll off the edge, come back in at the other side.
-            let before = wrapAt == 0 ? start : cells[wrapAt - 1]
+            let before = wrapAt == 0 ? start : route[wrapAt - 1]
             let offEdge = point(Cell(c: before.c + direction.step.dc, r: before.r + direction.step.dr))
-            let onEdge = point(Cell(c: cells[wrapAt].c - direction.step.dc, r: cells[wrapAt].r - direction.step.dr))
+            let onEdge = point(Cell(c: route[wrapAt].c - direction.step.dc, r: route[wrapAt].r - direction.step.dr))
             let first = secondsPerCell * Double(wrapAt + 1) + 0.04
             let rest = secondsPerCell * Double(steps - wrapAt) + 0.04
             let out = SKAction.group([.move(to: offEdge, duration: first), .sequence([.wait(forDuration: first * 0.6), .fadeOut(withDuration: first * 0.4)])])
-            let back = SKAction.move(to: point(result.end), duration: rest)
+            let back = SKAction.move(to: point(end), duration: rest)
             back.timingMode = .easeOut
             marble.run(.sequence([out, .move(to: onEdge, duration: 0), .fadeIn(withDuration: 0.05), back]), completion: finish)
-        } else {
-            let move = SKAction.move(to: point(result.end), duration: duration)
-            move.timingMode = .easeOut
-            marble.run(move, completion: finish)
+            return
         }
+
+        marble.run(.sequence(routeActions(from: start, route: route, swipe: direction, secondsPerCell: secondsPerCell)), completion: finish)
+    }
+
+    /// Straight runs between turns. A pillow bounce or an arrow turn plays its little effect
+    /// as the marble gets there.
+    private func routeActions(from start: Cell, route: [Cell], swipe: Direction, secondsPerCell: TimeInterval) -> [SKAction] {
+        var actions: [SKAction] = []
+        var previous = start
+        var heading = (dc: swipe.step.dc, dr: swipe.step.dr)
+        var runCells = 0
+        var runEnd = start
+        var first = true
+
+        func flush(last: Bool) {
+            guard runCells > 0 else { return }
+            let move = SKAction.move(to: point(runEnd), duration: secondsPerCell * Double(runCells) + (first ? 0.06 : 0))
+            move.timingMode = last ? .easeOut : (first ? .easeIn : .linear)
+            actions.append(move)
+            first = false
+            runCells = 0
+        }
+
+        for spot in route {
+            let step = (dc: spot.c - previous.c, dr: spot.r - previous.r)
+            if step != heading {
+                flush(last: false)
+                let bounced = step.dc == -heading.dc && step.dr == -heading.dr
+                let at = previous
+                let into = Cell(c: at.c + heading.dc, r: at.r + heading.dr)
+                let push = (dx: CGFloat(heading.dc), dy: CGFloat(-heading.dr))
+                actions.append(.run { [weak self] in
+                    if bounced { self?.pillowBounce(into, dx: push.dx, dy: push.dy) } else { self?.arrowTurn(at) }
+                })
+                if bounced {
+                    // A little press into the pillow before springing back.
+                    let nudge = SKAction.moveBy(x: push.dx * cell * 0.22, y: push.dy * cell * 0.22, duration: 0.06)
+                    actions.append(.sequence([nudge, nudge.reversed()]))
+                }
+                heading = step
+            }
+            runCells += 1
+            runEnd = spot
+            previous = spot
+        }
+        flush(last: true)
+        return actions
+    }
+
+    private func pillowBounce(_ spot: Cell, dx: CGFloat, dy: CGFloat) {
+        Sound.shared.play(.boing, volume: 0.55)
+        Haptics.tap(.soft)
+        marbleView?.squash(horizontal: dx != 0)
+        guard let pillow = pillowNodes[spot] else { return }
+        let squash: SKAction = dx != 0 ? .scaleX(to: 0.78, y: 1.1, duration: 0.07) : .scaleX(to: 1.1, y: 0.78, duration: 0.07)
+        let back = SKAction.scale(to: 1, duration: 0.3)
+        back.timingMode = .easeOut
+        pillow.run(.sequence([squash, back]))
+    }
+
+    private func arrowTurn(_ spot: Cell) {
+        Sound.shared.play(.whoosh, volume: 0.35)
+        Haptics.tap(.light)
+        arrowNodes[spot]?.run(.sequence([.scale(to: 1.2, duration: 0.06), .scale(to: 1, duration: 0.16)]))
+    }
+
+    /// Rolling over a painted hole: a hollow tok, and the paint wobbles.
+    private func rollOverPaint() {
+        Sound.shared.play(.knock, volume: 0.3)
+        paintedHoleNode?.run(.sequence([.scaleX(to: 1.15, y: 0.88, duration: 0.06), .scale(to: 1, duration: 0.14)]))
+    }
+
+    /// Twins: the one that just moved wakes up and the other dozes off.
+    private func swapTwins() {
+        guard let other = twinNode, let otherView = twinView else { return }
+        let moved = marble
+        let movedView = marbleView
+        marble = other
+        marbleView = otherView
+        twinNode = moved
+        twinView = movedView
+        movedView?.mood = .awake
+        movedView?.look(0, -1, hold: 0.6)
+        marbleView?.mood = .asleep
     }
 
     /// On runaway levels the hole hops to its next spot after every move.
-    private func moveHoleIfRunaway(then: @escaping () -> Void) {
-        let after = level.holeAfterMove(marble: gridPos, holeIndex: holeIndex)
-        guard after.index != holeIndex else { then(); return }
-        holeIndex = after.index
+    private func moveHoleIfRunaway(from previous: Int, caught: Bool, then: @escaping () -> Void) {
+        guard play.hole != previous else { then(); return }
         let target = point(currentHole)
         let shrink = SKAction.scale(to: 0, duration: 0.12)
         shrink.timingMode = .easeIn
@@ -543,7 +821,7 @@ final class BoardScene: SKScene {
             shrink, .move(to: target, duration: 0), .run { Sound.shared.play(.pop, volume: 0.55) },
             grow, .scale(to: 1, duration: 0.08),
         ])) { [weak self] in
-            if after.caught { self?.dropIntoHole() } else { then() }
+            if caught { self?.dropIntoHole() } else { then() }
         }
     }
 
@@ -568,7 +846,7 @@ final class BoardScene: SKScene {
         outline.lineWidth = 2
         outline.zPosition = 4
         outline.alpha = 0
-        addChild(outline)
+        boardLayer.addChild(outline)
         outline.run(.sequence([.fadeAlpha(to: 1, duration: 0.08), .fadeAlpha(to: 0.55, duration: 0.5)]))
     }
 
@@ -587,7 +865,8 @@ final class BoardScene: SKScene {
         if level.invisibleWalls.contains(beyond) { revealWall(beyond) }
     }
 
-    /// The marble spirals down into the hole.
+    /// The marble spirals down into the hole. On the "who's home" level the hole slides
+    /// under the still marble instead, and the marble drops.
     func dropIntoHole() {
         guard state != .won else { return }
         state = .won
@@ -596,10 +875,9 @@ final class BoardScene: SKScene {
         hintNode?.removeFromParent()
         Haptics.tap(.medium)
         marbleView?.mood = .happy
+        twinView?.mood = .happy
         Sound.shared.play(.plunk)
         let center = point(currentHole)
-        holeNode.removeAllActions()
-        holeNode.run(.sequence([.wait(forDuration: 0.2), .scale(to: 1.2, duration: 0.08), .scale(to: 1, duration: 0.14)]))
         let settle = SKAction.move(to: center, duration: 0.14)
         settle.timingMode = .easeOut
         let swirl = SKAction.group([
@@ -608,7 +886,18 @@ final class BoardScene: SKScene {
             .fadeAlpha(to: 0, duration: 0.4),
         ])
         swirl.timingMode = .easeIn
-        marble.run(.sequence([settle, swirl, .run { [weak self] in self?.ringBurst(at: center) }, .wait(forDuration: 0.35), .run { [weak self] in self?.levelComplete() }]))
+        let finale = SKAction.sequence([.run { [weak self] in self?.ringBurst(at: center) }, .wait(forDuration: 0.35), .run { [weak self] in self?.levelComplete() }])
+
+        if level.twist == .whoshome, let goal = holeNode.childNode(withName: "goal") {
+            marble.run(settle)
+            goal.zPosition = 25
+            goal.run(.sequence([.wait(forDuration: 0.16), swirl]))
+            run(.sequence([.wait(forDuration: 0.6), finale]))
+            return
+        }
+        holeNode.removeAllActions()
+        holeNode.run(.sequence([.wait(forDuration: 0.2), .scale(to: 1.2, duration: 0.08), .scale(to: 1, duration: 0.14)]))
+        marble.run(.sequence([settle, swirl, finale]))
     }
 
     private func ringBurst(at center: CGPoint) {
@@ -619,7 +908,7 @@ final class BoardScene: SKScene {
             ring.fillColor = .clear
             ring.position = center
             ring.zPosition = 31
-            addChild(ring)
+            boardLayer.addChild(ring)
             ring.run(.sequence([
                 .wait(forDuration: Double(i) * 0.08),
                 .group([.scale(to: 2.4, duration: 0.45), .fadeOut(withDuration: 0.45)]),

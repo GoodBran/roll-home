@@ -2,20 +2,30 @@
 """Roll Home's level rules in Python: a solver to check levels and a generator to make them.
 
     python3 tools/level_lab.py check                # solve every level in levels.json, print par
-    python3 tools/level_lab.py gen RULES W H PAR [--seed N] [--count K]
+    python3 tools/level_lab.py gen TWIST W H PAR [--seed N] [--count K]
 
 The rules here must match Level.swift exactly.
 
 Board characters:
-    .  floor            #  block
-    o  marble start     H  hole (the first hole spot)
+    .  floor            #  block            o  marble start      H  hole (the first hole spot)
     g  ghost block: drawn like a block, but the marble rolls straight through it
     x  invisible wall: drawn as floor, but the marble stops against it
     2 3 4 ...  where a runaway hole hops next, in order
+    O  the second marble on twins levels (starts awake; the sleeping `o` moves first)
+    p  pillow: soft block that bounces the marble back the way it came, once per move
+    < > ^ v  floor arrows. They lie: the marble is pushed the opposite way.
+    h  a hole painted on the sticker (peel levels): just floor
 
-Rules (by twist): "step" moves one cell per swipe; "wrap" carries the marble off
-one edge and in at the other; "runaway" moves the hole to its next spot after each
-move. Everything else slides until the next cell is a block, a wall or the edge.
+Rules by twist:
+    step     one cell per swipe
+    wrap     off one edge and in at the other; no move if the line has no blocker
+    runaway  the hole hops to its next spot after each move and may land on the marble
+    twins    the sleeping marble moves; after each move the two swap who is asleep
+    dice     a die tumbles one cell per swipe and drops in only with six on top
+    fold     a pinch folds the half without the marble onto the other half (once, free)
+    peel     the real hole is under a sticker; peeling (free) uncovers it
+Everything else slides until the next cell is a block, a wall or the edge. The shadow,
+whoshome and bigscreen twists only change how the board is drawn.
 """
 import collections
 import json
@@ -26,81 +36,199 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 LEVELS = os.path.join(ROOT, "RollHome", "Resources", "levels.json")
 DIRS = {"R": (1, 0), "L": (-1, 0), "U": (0, -1), "D": (0, 1)}
+OPP = {"R": "L", "L": "R", "U": "D", "D": "U"}
+ARROWS = {">": "R", "<": "L", "^": "U", "v": "D"}
 # Twists whose levels are moved by phone sensors or free physics, not grid swipes.
 FREE = {"tilt", "breeze"}
 
+State = collections.namedtuple("State", "marble twin hole die fold peeled")
+
+
+def roll(die, d):
+    """A die as (top, north, east), tipped over one edge."""
+    top, north, east = die
+    if d == "U":
+        return (7 - north, top, east)
+    if d == "D":
+        return (north, 7 - top, east)
+    if d == "R":
+        return (7 - east, north, top)
+    return (east, north, 7 - top)
+
 
 class Board:
-    def __init__(self, rows, twist="none"):
-        self.rows, self.twist = rows, twist
+    def __init__(self, rows, twist="none", honest_arrows=False):
+        self.rows, self.twist, self.honest = rows, twist, honest_arrows
         self.W, self.H = len(rows[0]), len(rows)
-        self.solid, self.ghost, holes = set(), set(), {}
+        self.solid, self.ghost, self.pillow, self.arrows = set(), set(), set(), {}
+        self.twin, self.decoy = None, None
+        holes = {}
         for r, line in enumerate(rows):
             for c, ch in enumerate(line):
+                p = (c, r)
                 if ch in "#x":
-                    self.solid.add((c, r))
-                if ch == "g":
-                    self.ghost.add((c, r))
-                if ch == "o":
-                    self.start = (c, r)
-                if ch == "H":
-                    holes[1] = (c, r)
-                if ch.isdigit():
-                    holes[int(ch)] = (c, r)
+                    self.solid.add(p)
+                elif ch == "g":
+                    self.ghost.add(p)
+                elif ch == "p":
+                    self.pillow.add(p)
+                elif ch in ARROWS:
+                    self.arrows[p] = ARROWS[ch]
+                elif ch == "o":
+                    self.start = p
+                elif ch == "O":
+                    self.twin = p
+                elif ch == "h":
+                    self.decoy = p
+                elif ch == "H":
+                    holes[1] = p
+                elif ch.isdigit():
+                    holes[int(ch)] = p
         self.holes = [holes[k] for k in sorted(holes)]
 
-    def slide(self, pos, d, idx):
-        dc, dr = DIRS[d]
-        p = pos
-        while True:
-            n = (p[0] + dc, p[1] + dr)
+    def initial(self):
+        return State(self.start, self.twin if self.twist == "twins" else None, 0,
+                     (1, 2, 3) if self.twist == "dice" else None, 0, False)
+
+    def mirror(self, p):
+        return (p[0], self.H - 1 - p[1])
+
+    def bounds(self, p, st):
+        if not (0 <= p[0] < self.W and 0 <= p[1] < self.H):
+            return False
+        if st.fold == 1:
+            return p[1] >= self.H // 2
+        if st.fold == 2:
+            return p[1] < self.H // 2
+        return True
+
+    def has(self, cells, p, st):
+        return p in cells or (st.fold != 0 and self.mirror(p) in cells)
+
+    def hole(self, st):
+        if self.twist == "peel" and not st.peeled:
+            return None
+        h = self.holes[st.hole]
+        if st.fold and not self.bounds(h, st):
+            h = self.mirror(h)
+        return h
+
+    def move(self, st, d):
+        """One swipe: (new state, home) or None if the marble can't move."""
+        cur, die, hole = st.marble, st.die, self.hole(st)
+        moved, bounced, seen = False, False, set()
+        while (cur, d) not in seen:
+            seen.add((cur, d))
+            dc, dr = DIRS[d]
+            n = (cur[0] + dc, cur[1] + dr)
             if self.twist == "wrap":
                 n = (n[0] % self.W, n[1] % self.H)
-                if n == pos:
-                    return pos, False
-            elif not (0 <= n[0] < self.W and 0 <= n[1] < self.H):
+                if n == st.marble:
+                    return None
+            elif not self.bounds(n, st):
                 break
-            if n in self.solid:
+            if self.has(self.pillow, n, st):
+                if bounced:
+                    break
+                bounced, d = True, OPP[d]
+                continue
+            if self.has(self.solid, n, st) or n == st.twin:
                 break
-            p = n
-            if p == self.holes[idx]:
-                return p, True
-            if self.twist == "step":
+            cur, moved = n, True
+            if die:
+                die = roll(die, d)
+            if cur == hole and (die is None or die[0] == 6):
+                return st._replace(marble=cur, die=die), True
+            if cur in self.arrows and not st.fold:
+                shown = self.arrows[cur]
+                d = shown if self.honest else OPP[shown]
+            if self.twist in ("step", "dice"):
                 break
-        return p, False
-
-    def after(self, pos, idx):
-        """The hole hops after each move on runaway levels; it may land on the marble."""
+        if not moved:
+            return None
+        idx, home = st.hole, False
         if self.twist == "runaway" and len(self.holes) > 1:
             idx = (idx + 1) % len(self.holes)
-        return idx, pos == self.holes[idx]
+            home = self.holes[idx] == cur
+        if self.twist == "twins":
+            return st._replace(marble=st.twin, twin=cur, hole=idx, die=die), False
+        return st._replace(marble=cur, hole=idx, die=die), home
 
-    def solve(self):
-        start = (self.start, 0)
-        seen = {start: None}
-        queue = collections.deque([start])
-        while queue:
-            state = queue.popleft()
-            pos, idx = state
-            for d in "RLUD":
-                end, home = self.slide(pos, d, idx)
-                if end == pos and not home:
+    def fold(self, st):
+        if self.twist != "fold" or st.fold:
+            return None
+        side = 1 if st.marble[1] >= self.H // 2 else 2
+        m = self.mirror(st.marble)
+        if m in self.solid or m in self.pillow:
+            return None  # a block on the flap would land on the marble
+        ns = st._replace(fold=side)
+        return ns, self.hole(ns) == st.marble
+
+    def peel(self, st):
+        if self.twist != "peel" or st.peeled:
+            return None
+        ns = st._replace(peeled=True)
+        return ns, self.hole(ns) == st.marble
+
+    def actions(self, st):
+        for d in "RLUD":
+            out = self.move(st, d)
+            if out:
+                yield d, 1, out
+        for name, act in (("F", self.fold), ("P", self.peel)):
+            out = act(st)
+            if out:
+                yield name, 0, out
+
+    def solve(self, allow=None):
+        """Fewest swipes home (folding and peeling are free). Returns the action string."""
+        start = self.initial()
+        best = {start: 0}
+        back = {start: None}
+        dq = collections.deque([(0, start)])
+        found = None  # (cost, path) of the cheapest way home so far
+        while dq:
+            cost, st = dq.popleft()
+            if found and cost >= found[0]:
+                break
+            if cost > best.get(st, 1e9):
+                continue
+            for name, w, (ns, home) in self.actions(st):
+                if allow is not None and name not in allow:
                     continue
-                nidx = idx
-                if not home:
-                    nidx, home = self.after(end, idx)
+                nc = cost + w
                 if home:
-                    path = [d]
-                    s = state
-                    while seen[s]:
-                        s, move = seen[s]
-                        path.append(move)
-                    return "".join(reversed(path))
-                nxt = (end, nidx)
-                if nxt not in seen:
-                    seen[nxt] = (state, d)
-                    queue.append(nxt)
-        return None
+                    if found is None or nc < found[0]:
+                        path = [name]
+                        s = st
+                        while back[s]:
+                            s, a = back[s]
+                            path.append(a)
+                        found = (nc, "".join(reversed(path)))
+                    continue
+                if nc < best.get(ns, 1e9):
+                    best[ns] = nc
+                    back[ns] = (st, name)
+                    (dq.appendleft if w == 0 else dq.append)((nc, ns))
+        return found[1] if found else None
+
+
+def swipes(path):
+    return sum(1 for a in path if a in "RLUD")
+
+
+def plays(board, path):
+    """Whether following `path` on the real board gets home."""
+    st = board.initial()
+    for a in path:
+        act = {"F": board.fold, "P": board.peel}.get(a)
+        out = act(st) if act else board.move(st, a)
+        if not out:
+            continue
+        st, home = out
+        if home:
+            return True
+    return False
 
 
 def naive(rows):
@@ -108,56 +236,112 @@ def naive(rows):
     return [r.replace("g", "#").replace("x", ".") for r in rows]
 
 
-def plays(rows, twist, path):
-    """Whether following `path` under the real rules gets home."""
-    b = Board(rows, twist)
-    pos, idx = b.start, 0
-    for d in path:
-        end, home = b.slide(pos, d, idx)
-        if home:
-            return True
-        idx, home = b.after(end, idx)
-        if home:
-            return True
-        pos = end
-    return False
+def shadow_decoy(rows):
+    """Where the blocks are drawn on a shadow level: one cell up and left of where they are."""
+    H, W = len(rows), len(rows[0])
+    g = [list(r.replace("#", ".")) for r in rows]
+    for r in range(H):
+        for c in range(W):
+            if rows[r][c] == "#":
+                g[r - 1][c - 1] = "#"
+    return ["".join(x) for x in g]
 
 
-def generate(rules, W, H, par, rnd, density=0.17):
-    for _ in range(600000):
+def generate(twist, W, H, par, rnd):
+    density = {"dice": 0.12, "bigscreen": 0.15, "fold": 0.16}.get(twist, 0.17)
+    for _ in range(400000):
         g = [["#" if rnd.random() < density else "." for _ in range(W)] for _ in range(H)]
-        sc = rnd.randrange(W)
+        if twist == "shadow":
+            for c in range(W):
+                g[0][c] = "."
+            for r in range(H):
+                g[r][0] = "."
+        start_cols = range(min(W, 4)) if twist == "bigscreen" else range(W)
+        sc = rnd.choice(list(start_cols))
         g[H - 1][sc] = "o"
-        open_cells = [(c, r) for r in range(0, H - 2) for c in range(W) if g[r][c] == "."]
-        if len(open_cells) < 4:
+        if twist == "bigscreen":
+            hole_cells = [(c, r) for r in range(H) for c in range(7, W) if g[r][c] == "."]
+        elif twist == "fold":
+            hole_cells = [(c, r) for r in range(H // 2) for c in range(W) if g[r][c] == "."]
+        else:
+            hole_cells = [(c, r) for r in range(0, H - 2) for c in range(W) if g[r][c] == "."]
+        if len(hole_cells) < 4:
             continue
-        hole_count = 3 if rules == "runaway" else 1
-        spots = rnd.sample(open_cells, hole_count)
+        hole_count = 3 if twist == "runaway" else 1
+        spots = rnd.sample(hole_cells, hole_count)
         g[spots[0][1]][spots[0][0]] = "H"
         for k, (c, r) in enumerate(spots[1:], start=2):
             g[r][c] = str(k)
-        if rules == "liar":
-            blocks = [(c, r) for r in range(H) for c in range(W) if g[r][c] == "#"]
-            floors = [(c, r) for r in range(H) for c in range(W) if g[r][c] == "."]
+        floors = [(c, r) for r in range(H) for c in range(W) if g[r][c] == "."]
+        blocks = [(c, r) for r in range(H) for c in range(W) if g[r][c] == "#"]
+        if twist == "liar":
             for c, r in rnd.sample(blocks, min(3, len(blocks))):
                 g[r][c] = "g"
             for c, r in rnd.sample(floors, min(3, len(floors))):
                 g[r][c] = "x"
+        if twist == "pillow":
+            for c, r in rnd.sample(blocks, min(rnd.randint(2, 4), len(blocks))):
+                g[r][c] = "p"
+        if twist == "arrows":
+            for c, r in rnd.sample(floors, rnd.randint(3, 5)):
+                g[r][c] = rnd.choice("<>^v")
+        if twist == "twins":
+            c, r = rnd.choice(floors)
+            g[r][c] = "O"
+        if twist == "peel":
+            c, r = rnd.choice([f for f in floors if f[1] < H - 2])
+            g[r][c] = "h"
         rows = ["".join(x) for x in g]
-        twist = rules if rules in ("step", "wrap", "runaway") else "none"
-        s = Board(rows, twist).solve()
-        if not s or len(s) != par:
+        real = Board(rows, twist)
+        s = real.solve()
+        if not s or swipes(s) != par:
             continue
-        if rules == "liar":
+
+        # The twist has to matter: the obvious reading of the board must not work.
+        if twist == "liar":
             seen = Board(naive(rows)).solve()
-            if seen and plays(rows, "none", seen):
-                continue  # the lie must matter
-        if rules in ("wrap", "step"):
+            if seen and plays(Board(rows), seen):
+                continue
+        if twist in ("wrap", "step"):
             plain = Board(rows).solve()
-            if plain and len(plain) <= par:
-                continue  # the new rule must matter
-        if rules == "runaway":
-            if Board(rows).solve() == s:
+            if plain and swipes(plain) <= par:
+                continue
+        if twist == "runaway" and Board(rows).solve() == s:
+            continue
+        if twist == "shadow":
+            decoy = shadow_decoy(rows)
+            if any(decoy[r][c] == "#" and rows[r][c] in "oH" for r in range(H) for c in range(W)):
+                continue
+            if any(decoy[r][c] == "#" and rows[r][c] == "#" for r in range(H) for c in range(W)):
+                continue
+            seen = Board(decoy).solve()
+            if seen and plays(real, seen):
+                continue
+        if twist == "pillow":
+            seen = Board(rows.copy() and [x.replace("p", "#") for x in rows]).solve()
+            if seen and plays(real, seen):
+                continue
+        if twist == "arrows":
+            honest = Board(rows, twist, honest_arrows=True).solve()
+            ignore = Board([x.translate(str.maketrans("<>^v", "....")) for x in rows]).solve()
+            if (honest and plays(real, honest)) or (ignore and plays(real, ignore)):
+                continue
+            if not honest:
+                continue  # the arrows should look like they offer a way
+        if twist == "twins":
+            seen = Board([x.replace("O", "#") for x in rows]).solve()
+            if seen and plays(real, seen):
+                continue
+        if twist == "dice":
+            plain = Board(rows, "step").solve()
+            if not plain or swipes(plain) > par - 3:
+                continue
+        if twist == "fold":
+            if real.solve(allow=set("RLUD")):
+                continue
+        if twist == "whoshome":
+            swapped = Board([x.replace("o", "*").replace("H", "o").replace("*", "H") for x in rows]).solve()
+            if swapped and swapped[0] == s[0]:
                 continue
         return rows, s
     return None
@@ -165,12 +349,12 @@ def generate(rules, W, H, par, rnd, density=0.17):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "gen":
-        rules, W, H, par = sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+        twist, W, H, par = sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
         seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else 1
         count = int(sys.argv[sys.argv.index("--count") + 1]) if "--count" in sys.argv else 1
         rnd = random.Random(seed)
         for _ in range(count):
-            found = generate(rules, W, H, par, rnd)
+            found = generate(twist, W, H, par, rnd)
             print(json.dumps(found[0]) + "  " + found[1] if found else "none found")
         return
     levels = json.load(open(LEVELS))["levels"]
@@ -179,7 +363,8 @@ def main():
             print(f"{i:2d} {lv['twist']:9s} (free physics)")
             continue
         s = Board(lv["rows"], lv["twist"]).solve()
-        print(f"{i:2d} {lv['twist']:9s} {len(lv['rows'][0])}x{len(lv['rows'])} par {len(s) if s else 'UNSOLVABLE'} {s or ''}")
+        par = swipes(s) if s else "UNSOLVABLE"
+        print(f"{i:2d} {lv['twist']:9s} {len(lv['rows'][0])}x{len(lv['rows'])} par {par} {s or ''}")
 
 
 if __name__ == "__main__":

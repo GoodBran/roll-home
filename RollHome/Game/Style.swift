@@ -3,11 +3,13 @@ import SpriteKit
 /// Soft, calm palette: the game should look like any relaxing puzzle game.
 enum Palette {
     static let background = UIColor(hex: 0xF3EEE6)
-    static let board = UIColor(hex: 0xE6DED1)
-    static let block = UIColor(hex: 0xCDBFAA)
-    static let blockEdge = UIColor(hex: 0xB9AA93)
+    // The board's colours follow the chosen board theme.
+    static var board: UIColor { BoardTheme.current.board }
+    static var boardSide: UIColor { BoardTheme.current.side }
+    static var block: UIColor { BoardTheme.current.block }
+    static var blockEdge: UIColor { BoardTheme.current.blockEdge }
     static let hole = UIColor(hex: 0x3B342E)
-    static let holeRim = UIColor(hex: 0xD3C7B5)
+    static var holeRim: UIColor { BoardTheme.current.holeRim }
     static let marble = UIColor(hex: 0xF2785C)
     static let marbleEdge = UIColor(hex: 0xD9603F)
     static let text = UIColor(hex: 0x5A524A)

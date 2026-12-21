@@ -6,7 +6,8 @@ import SpriteKit
 enum Badge: String, CaseIterable {
     case curious, firstRoll, somethingsOff, tiltAWhirl, shakeItOff, hotAir, peekaboo, cameraShy
     case patience, outOfSight, upsideDowner, bellyUp, powerNap, ruleBreaker, babySteps, liarLiar
-    case lightsOut, aroundTheWorld, catchMe, mixedSignals, halfwayHome, homeSweetHome
+    case lightsOut, aroundTheWorld, catchMe, doubleTrouble, roleReversal, rollASix, shadowBoxer, contrarian
+    case pillowFight, stickerShock, bigPicture, origami, mixedSignals, halfwayHome, homeSweetHome
     case perfectionist, speedrun, lightningFingers, stubborn, wrongWay, neverGiveUp, poke, nightOwl
 
     var title: String {
@@ -30,6 +31,15 @@ enum Badge: String, CaseIterable {
         case .lightsOut: return "Lights Out"
         case .aroundTheWorld: return "Around the World"
         case .catchMe: return "Catch Me If You Can"
+        case .doubleTrouble: return "Double Trouble"
+        case .roleReversal: return "Role Reversal"
+        case .rollASix: return "Roll a Six"
+        case .shadowBoxer: return "Shadow Boxer"
+        case .contrarian: return "Contrarian"
+        case .pillowFight: return "Pillow Fight"
+        case .stickerShock: return "Sticker Shock"
+        case .bigPicture: return "The Big Picture"
+        case .origami: return "Origami"
         case .mixedSignals: return "Mixed Signals"
         case .halfwayHome: return "Halfway Home"
         case .homeSweetHome: return "Home Sweet Home"
@@ -66,9 +76,18 @@ enum Badge: String, CaseIterable {
         case .lightsOut: return "Found the way home in the dark."
         case .aroundTheWorld: return "Rolled off one edge and in at the other."
         case .catchMe: return "Caught a hole that kept running away."
+        case .doubleTrouble: return "Took turns with two marbles."
+        case .roleReversal: return "Steered the hole to the marble."
+        case .rollASix: return "Got the die home showing a six."
+        case .shadowBoxer: return "Bumped into a shadow and won anyway."
+        case .contrarian: return "Went against the arrows."
+        case .pillowFight: return "Bounced home off a pillow."
+        case .stickerShock: return "Peeled the board like a sticker."
+        case .bigPicture: return "Turned the phone to see the whole board."
+        case .origami: return "Folded the board in half."
         case .mixedSignals: return "Beat every level with lying controls."
-        case .halfwayHome: return "Finished 15 levels."
-        case .homeSweetHome: return "Finished all 30 levels."
+        case .halfwayHome: return "Finished half the levels."
+        case .homeSweetHome: return "Finished every level."
         case .perfectionist: return "Three stars on 10 levels."
         case .speedrun: return "Three stars on every level."
         case .lightningFingers: return "Finished a level in under half its gold time."
@@ -102,6 +121,15 @@ enum Badge: String, CaseIterable {
         case .lightsOut: return "Find your way without the lights."
         case .aroundTheWorld: return "The edge isn't always the end."
         case .catchMe: return "Some holes don't like to wait."
+        case .doubleTrouble: return "Two heads are better than one. Usually."
+        case .roleReversal: return "Who's really going home?"
+        case .rollASix: return "Some holes are picky."
+        case .shadowBoxer: return "Watch where the light falls."
+        case .contrarian: return "Don't believe every sign."
+        case .pillowFight: return "Soft things push back."
+        case .stickerShock: return "Some boards have a corner coming loose."
+        case .bigPicture: return "Some boards don't fit on the screen."
+        case .origami: return "Paper folds."
         case .mixedSignals: return "Beat every level that lies about directions."
         case .halfwayHome: return "Keep rolling."
         case .homeSweetHome: return "Go all the way home."
@@ -137,6 +165,15 @@ enum Badge: String, CaseIterable {
         case .lightsOut: return "lightbulb.slash.fill"
         case .aroundTheWorld: return "globe.americas.fill"
         case .catchMe: return "hare.fill"
+        case .doubleTrouble: return "circle.grid.2x1.fill"
+        case .roleReversal: return "arrow.left.arrow.right"
+        case .rollASix: return "die.face.6.fill"
+        case .shadowBoxer: return "square.on.square.dashed"
+        case .contrarian: return "arrow.uturn.left"
+        case .pillowFight: return "bed.double.fill"
+        case .stickerShock: return "doc.on.doc.fill"
+        case .bigPicture: return "rectangle.landscape.rotate"
+        case .origami: return "rectangle.split.1x2.fill"
         case .mixedSignals: return "arrow.triangle.swap"
         case .halfwayHome: return "flag.fill"
         case .homeSweetHome: return "house.fill"
@@ -178,6 +215,15 @@ enum Badge: String, CaseIterable {
         case .dark: return .lightsOut
         case .wrap: return .aroundTheWorld
         case .runaway: return .catchMe
+        case .twins: return .doubleTrouble
+        case .whoshome: return .roleReversal
+        case .dice: return .rollASix
+        case .shadow: return .shadowBoxer
+        case .arrows: return .contrarian
+        case .pillow: return .pillowFight
+        case .peel: return .stickerShock
+        case .bigscreen: return .bigPicture
+        case .fold: return .origami
         default: return nil
         }
     }
@@ -192,12 +238,18 @@ enum Badges {
         defaults.bool(forKey: "badge.\(badge.rawValue)")
     }
 
-    static var count: Int { Badge.allCases.filter(has).count }
+    nonisolated static var count: Int {
+        Badge.allCases.filter { UserDefaults.standard.bool(forKey: "badge.\($0.rawValue)") }.count
+    }
 
     static func unlock(_ badge: Badge) {
         guard !has(badge) else { return }
         defaults.set(true, forKey: "badge.\(badge.rawValue)")
-        Toast.show(badge)
+        Toast.show(.badge(badge))
+        // Badges pay for new looks.
+        let total = count
+        for skin in MarbleSkin.allCases where skin.badgesNeeded == total && total > 0 { Toast.show(.skin(skin)) }
+        for theme in BoardTheme.allCases where theme.badgesNeeded == total && total > 0 { Toast.show(.theme(theme)) }
     }
 
     /// Bumps a saved counter and returns the new value.
@@ -219,7 +271,7 @@ enum Badges {
         if lyingDone { unlock(.mixedSignals) }
 
         let finished = levels.indices.filter { Progress.stars(for: $0 + 1) > 0 }.count
-        if finished >= 15 { unlock(.halfwayHome) }
+        if finished * 2 >= levels.count { unlock(.halfwayHome) }
         if finished >= levels.count { unlock(.homeSweetHome) }
         let perfect = levels.indices.filter { Progress.stars(for: $0 + 1) == 3 }.count
         if perfect >= 10 { unlock(.perfectionist) }
@@ -233,11 +285,17 @@ enum Badges {
 /// A pill that drops in from the top: "Badge unlocked · Camera Shy". Queued, one at a time.
 @MainActor
 enum Toast {
-    private static var queue: [Badge] = []
+    enum Item {
+        case badge(Badge)
+        case skin(MarbleSkin)
+        case theme(BoardTheme)
+    }
+
+    private static var queue: [Item] = []
     private static var showing = false
 
-    static func show(_ badge: Badge) {
-        queue.append(badge)
+    static func show(_ item: Item) {
+        queue.append(item)
         guard !showing else { return }
         showing = true
         // Wait out any scene transition, so the toast lands on the scene that stays.
@@ -250,7 +308,7 @@ enum Toast {
             return
         }
         showing = true
-        let badge = queue.removeFirst()
+        let item = queue.removeFirst()
         let top = scene.size.height - max(GameDirector.shared.safeInsets.top, 40)
 
         let toast = SKNode()
@@ -267,14 +325,26 @@ enum Toast {
         plate.fillColor = Palette.tile
         plate.strokeColor = .clear
         toast.addChild(plate)
-        let medal = medalNode(badge, radius: 22, unlocked: true)
+        let medal: SKNode
+        let words: (caption: String, title: String)
+        switch item {
+        case .badge(let badge):
+            medal = medalNode(badge, radius: 22, unlocked: true)
+            words = ("BADGE UNLOCKED", badge.title)
+        case .skin(let skin):
+            medal = MarbleNode(radius: 20, skin: skin)
+            words = ("NEW MARBLE", skin.name)
+        case .theme(let theme):
+            medal = themeSwatch(theme, size: 40)
+            words = ("NEW BOARD", theme.name)
+        }
         medal.position = CGPoint(x: -width / 2 + 38, y: 0)
         toast.addChild(medal)
-        let caption = TextNode("BADGE UNLOCKED", size: 11, weight: .heavy, color: Palette.faintText)
+        let caption = TextNode(words.caption, size: 11, weight: .heavy, color: Palette.faintText)
         caption.horizontalAlignmentMode = .left
         caption.position = CGPoint(x: -width / 2 + 72, y: 11)
         toast.addChild(caption)
-        let name = TextNode(badge.title, size: 18, weight: .heavy)
+        let name = TextNode(words.title, size: 18, weight: .heavy)
         name.horizontalAlignmentMode = .left
         name.position = CGPoint(x: -width / 2 + 72, y: -9)
         toast.addChild(name)
@@ -311,6 +381,37 @@ func medalNode(_ badge: Badge, radius: CGFloat, unlocked: Bool) -> SKNode {
     let icon = symbolSprite(unlocked ? badge.symbol : "questionmark", size: radius * 0.72,
                             color: unlocked ? .white : Palette.faintText.withAlphaComponent(0.7))
     node.addChild(icon)
+    return node
+}
+
+/// A little board in a theme's colours, with one block on it.
+func themeSwatch(_ theme: BoardTheme, size: CGFloat) -> SKNode {
+    let node = SKNode()
+    let side = SKShapeNode(rectOf: CGSize(width: size, height: size), cornerRadius: size * 0.24)
+    side.fillColor = theme.side
+    side.strokeColor = .clear
+    side.position = CGPoint(x: 0, y: -3)
+    node.addChild(side)
+    let face = SKShapeNode(rectOf: CGSize(width: size, height: size), cornerRadius: size * 0.24)
+    face.fillColor = theme.board
+    face.strokeColor = .clear
+    node.addChild(face)
+    let edge = SKShapeNode(rectOf: CGSize(width: size * 0.36, height: size * 0.36), cornerRadius: size * 0.08)
+    edge.fillColor = theme.blockEdge
+    edge.strokeColor = .clear
+    edge.position = CGPoint(x: size * 0.14, y: size * 0.1)
+    node.addChild(edge)
+    let block = SKShapeNode(rectOf: CGSize(width: size * 0.36, height: size * 0.36), cornerRadius: size * 0.08)
+    block.fillColor = theme.block
+    block.strokeColor = .clear
+    block.position = CGPoint(x: size * 0.14, y: size * 0.13)
+    node.addChild(block)
+    let hole = SKShapeNode(circleOfRadius: size * 0.1)
+    hole.fillColor = Palette.hole
+    hole.strokeColor = theme.holeRim
+    hole.lineWidth = 2
+    hole.position = CGPoint(x: -size * 0.18, y: -size * 0.16)
+    node.addChild(hole)
     return node
 }
 
