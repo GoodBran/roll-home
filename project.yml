@@ -1,0 +1,35 @@
+# Source of truth for the Xcode project. Regenerate with: xcodegen generate
+name: Lawbreaker
+options:
+  bundleIdPrefix: com.goodbran
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Lawbreaker:
+    type: application
+    platform: iOS
+    sources:
+      - path: Lawbreaker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.goodbran.lawbreaker
+        PRODUCT_NAME: Lawbreaker
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ENABLE_PREVIEWS: NO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Lawbreaker
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.puzzle-games
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Some levels listen for you blowing into the mic. Nothing is recorded or saved."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIRequiresFullScreen: YES
+        INFOPLIST_KEY_UIStatusBarHidden: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
