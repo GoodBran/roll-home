@@ -13,6 +13,20 @@ Native Swift + SpriteKit, iOS 17+, portrait iPhone.
 swipes that lie, boards that lie, pieces that lie, and the phone itself. Difficulty rises on
 both dials: the puzzles need more moves, and the betrayals get stranger.
 
+The levels come in five chapters of nine, each its own place, shown on a winding level map:
+
+| Levels | Chapter | Board | Blocks | Hole |
+|--------|---------|-------|--------|------|
+| 1–9 | Kitchen | tiled counter | sugar cubes | drain |
+| 10–18 | Garden | lawn | hedges | burrow in the grass |
+| 19–27 | Desk | ruled paper | erasers | plain |
+| 28–36 | Bath | bathroom tiles | soap bars | plughole |
+| 37–45 | Night Sky | starry navy | moon rock | swirl |
+
+Boards are small (5×7 up to 7×10) and most are shaped rather than square: notched corners, bites
+out of the sides, T and L outlines. Blocks that touch join into one wall. Boards that need edges to
+line up stay rectangular: wrap, fold, the big screen, and the tilt and breeze levels.
+
 | # | Twist | What is really going on (fewest moves) |
 |---|-------|----------------------------------------|
 | 1 | — | A normal level (1) |
@@ -77,9 +91,11 @@ Levels live in `RollHome/Resources/levels.json`:
 | `p` | pillow |
 | `<` `>` `^` `v` | arrow tile, as drawn (it pushes the other way) |
 | `h` | the painted-on hole on a peel level (the real one is `H`, hidden) |
+| `_` | not part of the board: a shaped board's missing cell, which stops the marble like a wall |
 
 `tools/level_lab.py` holds the same rules in Python: `check` solves every level, and `gen`
-makes new boards with a target par, checking that each twist actually matters.
+makes new shaped boards with a target par, checking that each twist actually matters
+(`gen TWIST W H PAR --seed N --count K`).
 
 Hints look like an ordinary tutorial hand or phone badge: level 1 shows the swipe, and twist
 levels show the real trick after 20 seconds of being stuck: the next solver move as a swipe,
@@ -113,7 +129,7 @@ Badges pay for new looks, picked at the top of the badge room:
 
 | Badges | Marble | Board |
 |--------|--------|-------|
-| 0 | Classic red | Cream |
+| 0 | Classic red | Chapters (the default: each chapter's own look), Cream |
 | 4 | Golf ball | |
 | 6 | | Wood |
 | 8 | Moon | |
@@ -145,6 +161,12 @@ Free-account apps stop opening after 7 days: plug in and press Run again.
 Simulator builds show a debug strip at the bottom: tilt sliders, **Hold to blow**, **Shake**,
 **Cover** (proximity sensor), **Sideways** (for the big board) and **Skip**. It is compiled out of device builds.
 
+Debug builds take launch arguments: `-unlocked 45` opens every level, `-level N` starts on level N.
+
+```bash
+xcrun simctl launch --terminate-running-process booted com.goodbran.rollhome -unlocked 45 -level 22
+```
+
 ## Sound
 
 The music and sound effects were made with ElevenLabs by `tools/gen_audio.py`, which writes
@@ -168,9 +190,11 @@ RollHome/
   Game/BoardScene.swift         The normal puzzle: layout, swipe, slide, hole, complete card
   Game/BoardScene+Twists.swift  The betrayals and their hints
   Game/BoardScene+Gadgets.swift Peel, fold and the sideways board
+  Game/BoardScene+Look.swift    Shaped boards, joined walls, chapter decorations
+  Game/Chapters.swift           The five chapters: names, colours, backdrops
   Game/Pieces.swift             Die, pillow and arrow tiles
   Game/Levels.swift             Level parsing, sliding rules, solver, saved progress
-  Game/LevelSelectScene.swift   Level grid with stars
+  Game/LevelSelectScene.swift   The level map: a path through the chapters, with stars
   Resources/levels.json         The boards
 ```
 

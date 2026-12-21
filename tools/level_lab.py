@@ -15,6 +15,7 @@ Board characters:
     p  pillow: soft block that bounces the marble back the way it came, once per move
     < > ^ v  floor arrows. They lie: the marble is pushed the opposite way.
     h  a hole painted on the sticker (peel levels): just floor
+    _  not part of the board: shaped boards leave cells out, and the marble stops at their edge
 
 Rules by twist:
     step     one cell per swipe
@@ -61,6 +62,7 @@ class Board:
         self.rows, self.twist, self.honest = rows, twist, honest_arrows
         self.W, self.H = len(rows[0]), len(rows)
         self.solid, self.ghost, self.pillow, self.arrows = set(), set(), set(), {}
+        self.void = set()
         self.twin, self.decoy = None, None
         holes = {}
         for r, line in enumerate(rows):
@@ -68,6 +70,8 @@ class Board:
                 p = (c, r)
                 if ch in "#x":
                     self.solid.add(p)
+                elif ch == "_":
+                    self.void.add(p)
                 elif ch == "g":
                     self.ghost.add(p)
                 elif ch == "p":
@@ -94,7 +98,7 @@ class Board:
         return (p[0], self.H - 1 - p[1])
 
     def bounds(self, p, st):
-        if not (0 <= p[0] < self.W and 0 <= p[1] < self.H):
+        if not (0 <= p[0] < self.W and 0 <= p[1] < self.H) or p in self.void:
             return False
         if st.fold == 1:
             return p[1] >= self.H // 2
@@ -247,17 +251,82 @@ def shadow_decoy(rows):
     return ["".join(x) for x in g]
 
 
-def generate(twist, W, H, par, rnd):
+# Twists whose boards stay plain rectangles: edges that join up, a fold across the middle,
+# a board wider than the screen, and the free-rolling physics levels.
+RECTANGULAR = {"wrap", "fold", "bigscreen"} | FREE
+
+
+def connected(cells):
+    cells = set(cells)
+    if not cells:
+        return False
+    todo, seen = [next(iter(cells))], set()
+    while todo:
+        c, r = todo.pop()
+        if (c, r) in seen:
+            continue
+        seen.add((c, r))
+        todo += [n for n in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)) if n in cells]
+    return seen == cells
+
+
+def make_shape(W, H, rnd, keep=()):
+    """Cells left out of a W x H board: notched corners, a bite out of a side, sometimes a
+    window in the middle. Often mirrored left to right, so the board looks designed."""
+    for _ in range(1000):
+        void = set()
+        mirror = rnd.random() < 0.55
+        corners = [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)]
+        for cx, cy in rnd.sample(corners, rnd.choice([1, 2, 2, 3])):
+            w, h = rnd.randint(1, 2), rnd.randint(1, 3)
+            for dx in range(w):
+                for dy in range(h):
+                    void.add((W - 1 - dx if cx else dx, H - 1 - dy if cy else dy))
+        if rnd.random() < 0.45:
+            side = rnd.choice("LR")
+            r0 = rnd.randint(2, H - 4)
+            for r in range(r0, r0 + rnd.randint(1, 2)):
+                void.add((0 if side == "L" else W - 1, r))
+        if rnd.random() < 0.3 and W >= 6 and H >= 7:
+            void.add((rnd.randint(2, W - 3), rnd.randint(2, H - 4)))
+        if mirror:
+            void |= {(W - 1 - c, r) for c, r in void}
+        void -= set(keep)
+        board = {(c, r) for r in range(H) for c in range(W)} - void
+        if len(board) < W * H * 0.72 or not connected(board):
+            continue
+        # No pinches where two board cells meet only at a corner.
+        pinch = False
+        for r in range(H - 1):
+            for c in range(W - 1):
+                a, b, d, e = ((c, r) in board, (c + 1, r) in board, (c, r + 1) in board, (c + 1, r + 1) in board)
+                if (a and e and not b and not d) or (b and d and not a and not e):
+                    pinch = True
+        if pinch or not any((c, H - 1) in board for c in range(W)):
+            continue
+        return void
+    return set()
+
+
+def generate(twist, W, H, par, rnd, shaped=True):
     density = {"dice": 0.12, "bigscreen": 0.15, "fold": 0.16}.get(twist, 0.17)
+    shaped = shaped and twist not in RECTANGULAR
+    keep = {(W - 1, H - 1), (W - 2, H - 1), (W - 1, H - 2), (W - 2, H - 2)} if twist == "peel" else set()
     for _ in range(400000):
-        g = [["#" if rnd.random() < density else "." for _ in range(W)] for _ in range(H)]
+        void = make_shape(W, H, rnd, keep) if shaped else set()
+        g = [["_" if (c, r) in void else ("#" if rnd.random() < density else ".") for c in range(W)] for r in range(H)]
         if twist == "shadow":
             for c in range(W):
-                g[0][c] = "."
+                if g[0][c] == "#":
+                    g[0][c] = "."
             for r in range(H):
-                g[r][0] = "."
+                if g[r][0] == "#":
+                    g[r][0] = "."
         start_cols = range(min(W, 4)) if twist == "bigscreen" else range(W)
-        sc = rnd.choice(list(start_cols))
+        start_cols = [c for c in start_cols if g[H - 1][c] != "_"]
+        if not start_cols:
+            continue
+        sc = rnd.choice(start_cols)
         g[H - 1][sc] = "o"
         if twist == "bigscreen":
             hole_cells = [(c, r) for r in range(H) for c in range(7, W) if g[r][c] == "."]
@@ -312,7 +381,7 @@ def generate(twist, W, H, par, rnd):
             decoy = shadow_decoy(rows)
             if any(decoy[r][c] == "#" and rows[r][c] in "oH" for r in range(H) for c in range(W)):
                 continue
-            if any(decoy[r][c] == "#" and rows[r][c] == "#" for r in range(H) for c in range(W)):
+            if any(decoy[r][c] == "#" and rows[r][c] in "#_" for r in range(H) for c in range(W)):
                 continue
             seen = Board(decoy).solve()
             if seen and plays(real, seen):

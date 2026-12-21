@@ -190,7 +190,8 @@ struct MoveResult {
 /// `.` floor, `#` block, `o` marble, `H` hole,
 /// `g` ghost block (drawn as a block, rolled through), `x` invisible wall (drawn as floor, stops the marble),
 /// `2` `3` ... where a runaway hole hops next, `O` the second marble on twins levels,
-/// `p` pillow, `<` `>` `^` `v` floor arrows (they push the other way), `h` a painted hole.
+/// `p` pillow, `<` `>` `^` `v` floor arrows (they push the other way), `h` a painted hole,
+/// `_` not part of the board (shaped boards leave cells out; the marble stops at their edge).
 ///
 /// The rules must match tools/level_lab.py, which checks every level and sets its par.
 struct Level {
@@ -204,6 +205,8 @@ struct Level {
     let ghosts: Set<Cell>
     let invisibleWalls: Set<Cell>
     let pillows: Set<Cell>
+    /// Cells left out of a shaped board.
+    let void: Set<Cell>
     /// Floor arrows, by the way they point. They push the marble the opposite way.
     let arrows: [Cell: Direction]
     let start: Cell
@@ -219,6 +222,7 @@ struct Level {
     init?(twist: Twist, rows lines: [String]) {
         guard let width = lines.first?.count, width > 0 else { return nil }
         var blocks = Set<Cell>(), solid = Set<Cell>(), ghosts = Set<Cell>(), walls = Set<Cell>(), pillows = Set<Cell>()
+        var void = Set<Cell>()
         var arrows: [Cell: Direction] = [:]
         var start: Cell?, twin: Cell?, painted: Cell?
         var holeSpots: [Int: Cell] = [:]
@@ -230,6 +234,7 @@ struct Level {
                 case "g": blocks.insert(cell); ghosts.insert(cell)
                 case "x": solid.insert(cell); walls.insert(cell)
                 case "p": pillows.insert(cell)
+                case "_": void.insert(cell)
                 case ">": arrows[cell] = .right
                 case "<": arrows[cell] = .left
                 case "^": arrows[cell] = .up
@@ -252,6 +257,7 @@ struct Level {
         self.ghosts = ghosts
         invisibleWalls = walls
         self.pillows = pillows
+        self.void = void
         self.arrows = arrows
         self.start = start
         twinStart = twist == .twins ? twin : nil
@@ -264,8 +270,9 @@ struct Level {
         PlayState(marble: start, twin: twinStart, die: twist == .dice ? Die() : nil)
     }
 
+    /// On the board: inside the grid and not one of a shaped board's missing cells.
     func inBounds(_ cell: Cell) -> Bool {
-        cell.c >= 0 && cell.c < cols && cell.r >= 0 && cell.r < rows
+        cell.c >= 0 && cell.c < cols && cell.r >= 0 && cell.r < rows && !void.contains(cell)
     }
 
     /// On the board, and on the kept half once a fold level is folded.

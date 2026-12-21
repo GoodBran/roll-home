@@ -24,6 +24,14 @@ final class GameDirector {
         self.view = view
         Sound.shared.setUp()
         Sound.shared.startMusic()
+        #if DEBUG
+        // Testing: launch with "-level N" to open straight onto level N.
+        let jump = UserDefaults.standard.integer(forKey: "level")
+        if levels.indices.contains(jump - 1) {
+            play(index: jump - 1)
+            return
+        }
+        #endif
         showHome(animated: false)
     }
 

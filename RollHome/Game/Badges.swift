@@ -387,6 +387,34 @@ func medalNode(_ badge: Badge, radius: CGFloat, unlocked: Bool) -> SKNode {
 /// A little board in a theme's colours, with one block on it.
 func themeSwatch(_ theme: BoardTheme, size: CGFloat) -> SKNode {
     let node = SKNode()
+    if theme == .chapter {
+        // Four chapters' boards in one tile.
+        let side = SKShapeNode(rectOf: CGSize(width: size, height: size), cornerRadius: size * 0.24)
+        side.fillColor = Palette.starEmpty
+        side.strokeColor = .clear
+        side.position = CGPoint(x: 0, y: -3)
+        node.addChild(side)
+        let crop = SKCropNode()
+        let mask = SKShapeNode(rectOf: CGSize(width: size, height: size), cornerRadius: size * 0.24)
+        mask.fillColor = .white
+        crop.maskNode = mask
+        let quarters: [(Chapter, CGFloat, CGFloat)] = [(.kitchen, -1, 1), (.garden, 1, 1), (.desk, -1, -1), (.night, 1, -1)]
+        for (chapter, x, y) in quarters {
+            let quarter = SKShapeNode(rectOf: CGSize(width: size / 2, height: size / 2))
+            quarter.fillColor = chapter.board
+            quarter.strokeColor = .clear
+            quarter.position = CGPoint(x: x * size / 4, y: y * size / 4)
+            crop.addChild(quarter)
+            let dot = SKShapeNode(rectOf: CGSize(width: size * 0.16, height: size * 0.16), cornerRadius: size * 0.04)
+            dot.fillColor = chapter.block
+            dot.strokeColor = chapter.blockEdge
+            dot.lineWidth = 1
+            dot.position = quarter.position
+            crop.addChild(dot)
+        }
+        node.addChild(crop)
+        return node
+    }
     let side = SKShapeNode(rectOf: CGSize(width: size, height: size), cornerRadius: size * 0.24)
     side.fillColor = theme.side
     side.strokeColor = .clear

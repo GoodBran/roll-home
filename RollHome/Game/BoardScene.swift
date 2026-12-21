@@ -147,9 +147,10 @@ final class BoardScene: SKScene {
     // MARK: Lifecycle
 
     override func didMove(to view: SKView) {
-        backgroundColor = Palette.background
+        Chapter.current = chapter
+        backgroundColor = chapter.backBottom
         anchorPoint = .zero
-        addChild(backdrop(size: size))
+        addChild(chapterBackdrop(chapter, size: size))
         addChild(boardLayer)
         buildTopBar()
         buildBoard()
@@ -189,7 +190,7 @@ final class BoardScene: SKScene {
             statusText?.string = clock
         }
         let late = playTime > level.goldTime || (level.twist.countsMoves && moves > level.movePar)
-        let color = late ? Palette.marbleEdge : Palette.faintText
+        let color = late ? Palette.marbleEdge : statusInk
         if statusText?.textColor != color { statusText?.textColor = color }
     }
 
@@ -209,12 +210,12 @@ final class BoardScene: SKScene {
         addChild(restart)
         restartButton = restart
 
-        let title = TextNode("Level \(index + 1)", size: 22, weight: .heavy)
+        let title = TextNode("Level \(index + 1)", size: 22, weight: .heavy, color: titleInk)
         title.position = CGPoint(x: size.width / 2, y: y)
         title.zPosition = 41
         addChild(title)
 
-        let status = TextNode("", size: 14, weight: .semibold, color: Palette.faintText)
+        let status = TextNode("", size: 14, weight: .semibold, color: statusInk)
         status.position = CGPoint(x: size.width / 2, y: y - 22)
         status.zPosition = 41
         addChild(status)
@@ -232,7 +233,7 @@ final class BoardScene: SKScene {
         plate.fillColor = Palette.tile.withAlphaComponent(0.94)
         plate.strokeColor = .clear
         banner.addChild(plate)
-        let caption = TextNode("LEVEL", size: 13, weight: .heavy, color: Palette.faintText)
+        let caption = TextNode(chapter.name.uppercased(), size: 13, weight: .heavy, color: Palette.faintText)
         caption.position = CGPoint(x: 0, y: 20)
         banner.addChild(caption)
         let number = TextNode("\(index + 1)", size: 40, weight: .heavy)
@@ -276,7 +277,7 @@ final class BoardScene: SKScene {
         // A framed board under the top bar. It stops well above the home bar, so swipes
         // near the bottom don't fight the system's home gesture.
         let space = CGRect(x: 10, y: safe.bottom + 44, width: size.width - 20, height: barBottom - 10 - (safe.bottom + 44))
-        let pad: CGFloat = 8
+        var pad: CGFloat = 8
         if level.twist == .bigscreen {
             // Square tiles sized so six columns fill the screen. The rest runs off the right edge.
             let side = (space.width - 2 * pad) / 6
@@ -284,8 +285,16 @@ final class BoardScene: SKScene {
             gridRect = CGRect(x: space.minX + pad, y: space.midY - height / 2, width: side * CGFloat(level.cols), height: height)
             boardFrame = gridRect.insetBy(dx: -pad, dy: -pad)
         } else {
-            boardFrame = space
-            gridRect = space.insetBy(dx: pad, dy: pad)
+            // Square tiles, as big as fit (up to a comfortable size). The board sits a little
+            // below the middle of the space, nearer the thumb.
+            let cols = CGFloat(level.cols), rows = CGFloat(level.rows)
+            var side = min((space.width - 2 * pad) / cols, (space.height - 2 * pad) / rows, 76)
+            pad = max(8, side * 0.16)
+            side = min(side, (space.width - 2 * pad) / cols, (space.height - 2 * pad) / rows)
+            let width = side * cols, height = side * rows
+            let spare = space.height - 2 * pad - height
+            gridRect = CGRect(x: space.midX - width / 2, y: space.minY + pad + spare * 0.42, width: width, height: height)
+            boardFrame = gridRect.insetBy(dx: -pad, dy: -pad)
         }
         cellSize = CGSize(width: gridRect.width / CGFloat(level.cols), height: gridRect.height / CGFloat(level.rows))
         cell = min(cellSize.width, cellSize.height)
@@ -313,7 +322,7 @@ final class BoardScene: SKScene {
             boardLayer.addChild(crease)
             creaseNode = crease
         } else {
-            boardLayer.addChild(boardSurface(boardFrame))
+            boardLayer.addChild(shapedSurface(margin: boardFrame.maxX - gridRect.maxX))
         }
 
         decorateBoard()
@@ -328,7 +337,17 @@ final class BoardScene: SKScene {
             popIn(node, after: 0.15)
         }
 
-        let blocks = level.blocks.sorted { ($0.r, $0.c) < ($1.r, $1.c) }
+        // Touching blocks join into walls, except where blocks have to act alone: ghosts that
+        // fade, blocks floating off their shadows, and blocks carried by a fold.
+        var blocks = level.blocks.sorted { ($0.r, $0.c) < ($1.r, $1.c) }
+        if ![.liar, .shadow, .fold].contains(level.twist) {
+            for (i, wall) in buildWalls(level.blocks).enumerated() {
+                boardLayer.addChild(wall.node)
+                for spot in wall.cells { blockNodes[spot] = wall.node }
+                dropIn(wall.node, order: i)
+            }
+            blocks = []
+        }
         for (i, block) in blocks.enumerated() {
             let rect = blockRect(block)
             var center = CGPoint(x: rect.midX, y: rect.midY)
@@ -374,7 +393,7 @@ final class BoardScene: SKScene {
             node.zRotation = i % 2 == 0 ? 0.05 : -0.04
             boardLayer.addChild(node)
             pillowNodes[spot] = node
-            dropIn(node, order: blocks.count + i)
+            dropIn(node, order: level.blocks.count + i)
         }
         for (spot, direction) in level.arrows {
             let node = arrowTile(size: cellSize, pointing: direction)
@@ -403,20 +422,17 @@ final class BoardScene: SKScene {
         node.run(.sequence([.wait(forDuration: delay), .scale(to: 1.15, duration: 0.16), .scale(to: 1, duration: 0.1)]))
     }
 
-    /// Faint dots at each open spot, so the grid reads at a glance.
+    /// A faint mark at each open spot (the chapter's tiles, grass or dots), so the grid reads at a glance.
     private func drawGridDots() {
         for r in 0..<level.rows {
             for c in 0..<level.cols {
                 let spot = Cell(c: c, r: r)
-                guard !level.blocks.contains(spot), !level.holes.contains(spot), !level.pillows.contains(spot),
+                guard level.inBounds(spot), !level.blocks.contains(spot), !level.holes.contains(spot), !level.pillows.contains(spot),
                       level.arrows[spot] == nil, spot != level.paintedHole else { continue }
-                let dot = SKShapeNode(circleOfRadius: max(2, cell * 0.035))
-                dot.fillColor = Palette.blockEdge.withAlphaComponent(0.4)
-                dot.strokeColor = .clear
-                dot.position = point(spot)
-                dot.zPosition = 1
-                boardLayer.addChild(dot)
-                dotNodes[spot] = dot
+                let mark = floorMark(spot)
+                mark.zPosition = 1
+                boardLayer.addChild(mark)
+                dotNodes[spot] = mark
             }
         }
     }
@@ -447,6 +463,7 @@ final class BoardScene: SKScene {
         depth.strokeColor = .clear
         depth.position = CGPoint(x: 0, y: -cell * 0.05)
         node.addChild(depth)
+        if !dark, let trim = holeTrim() { node.addChild(trim) }
         return node
     }
 

@@ -95,10 +95,12 @@ enum MarbleSkin: String, CaseIterable {
 
 /// Board colours, unlocked by collecting badges.
 enum BoardTheme: String, CaseIterable {
-    case cream, wood, felt, night
+    /// Follows the chapter: sugar cubes in the kitchen, hedges in the garden, and so on.
+    case chapter, cream, wood, felt, night
 
     var name: String {
         switch self {
+        case .chapter: return "Chapters"
         case .cream: return "Cream"
         case .wood: return "Wood"
         case .felt: return "Felt"
@@ -108,7 +110,7 @@ enum BoardTheme: String, CaseIterable {
 
     var badgesNeeded: Int {
         switch self {
-        case .cream: return 0
+        case .chapter, .cream: return 0
         case .wood: return 6
         case .felt: return 16
         case .night: return 23
@@ -117,6 +119,7 @@ enum BoardTheme: String, CaseIterable {
 
     var board: UIColor {
         switch self {
+        case .chapter: return Chapter.current.board
         case .cream: return UIColor(hex: 0xE6DED1)
         case .wood: return UIColor(hex: 0xDDB98D)
         case .felt: return UIColor(hex: 0x7FAE8C)
@@ -126,6 +129,7 @@ enum BoardTheme: String, CaseIterable {
 
     var side: UIColor {
         switch self {
+        case .chapter: return Chapter.current.side
         case .cream: return UIColor(hex: 0xD6CBBA)
         case .wood: return UIColor(hex: 0xB98E5E)
         case .felt: return UIColor(hex: 0x5E8C6B)
@@ -135,6 +139,7 @@ enum BoardTheme: String, CaseIterable {
 
     var block: UIColor {
         switch self {
+        case .chapter: return Chapter.current.block
         case .cream: return UIColor(hex: 0xCDBFAA)
         case .wood: return UIColor(hex: 0xA97A4C)
         case .felt: return UIColor(hex: 0xEFE6D2)
@@ -144,6 +149,7 @@ enum BoardTheme: String, CaseIterable {
 
     var blockEdge: UIColor {
         switch self {
+        case .chapter: return Chapter.current.blockEdge
         case .cream: return UIColor(hex: 0xB9AA93)
         case .wood: return UIColor(hex: 0x86582E)
         case .felt: return UIColor(hex: 0xC9BC9F)
@@ -153,6 +159,7 @@ enum BoardTheme: String, CaseIterable {
 
     var holeRim: UIColor {
         switch self {
+        case .chapter: return Chapter.current.holeRim
         case .cream: return UIColor(hex: 0xD3C7B5)
         case .wood: return UIColor(hex: 0xC69F70)
         case .felt: return UIColor(hex: 0x6A9877)
@@ -164,8 +171,14 @@ enum BoardTheme: String, CaseIterable {
 
     static var current: BoardTheme {
         get {
-            let theme = BoardTheme(rawValue: UserDefaults.standard.string(forKey: "skin.board") ?? "") ?? .cream
-            return theme.unlocked ? theme : .cream
+            // The chapter look arrived as the new default: older choices are set aside once.
+            let defaults = UserDefaults.standard
+            if !defaults.bool(forKey: "skin.board.chapters") {
+                defaults.set(true, forKey: "skin.board.chapters")
+                defaults.removeObject(forKey: "skin.board")
+            }
+            let theme = BoardTheme(rawValue: UserDefaults.standard.string(forKey: "skin.board") ?? "") ?? .chapter
+            return theme.unlocked ? theme : .chapter
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "skin.board") }
     }

@@ -33,6 +33,7 @@
 		9AC65C429EF368463A61CD6E /* knock.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1510604CAFB6D0304F53B5E8 /* knock.wav */; };
 		B04E8ED3EA607ED3E023CCA6 /* roll.wav in Resources */ = {isa = PBXBuildFile; fileRef = DFC0816D21D81A7A5D7E84B5 /* roll.wav */; };
 		B65C1F8473400470D483B471 /* BadgesScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DB444721C4947905D147F3 /* BadgesScene.swift */; };
+		C10184F62FA76D783DD8CC4B /* BoardScene+Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008648019BCE070ED06208ED /* BoardScene+Look.swift */; };
 		C26B333D81DEB72EA680CD62 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DEE127F19DC8DFACA109468 /* RootView.swift */; };
 		DB0F953B4904D356D6A693BA /* Levels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5335C7089D96CB0A5F997FC2 /* Levels.swift */; };
 		E54867098057EE44225A04C4 /* music.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C680F74277ED911CC4C6C206 /* music.m4a */; };
@@ -40,9 +41,11 @@
 		EE62258C74364E92682E81ED /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = E933791280BD3B38047341DA /* Style.swift */; };
 		F3846B3B27144B72352CB590 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462491A43B8FE7111BB0326B /* Sound.swift */; };
 		F466E02610D9B8BCE6DEEBBB /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = D8568FE4B4E76572C6D706DF /* tap.wav */; };
+		F8CF1EB27E390A4DCA633772 /* Chapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EE433803297930886F67FA /* Chapters.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		008648019BCE070ED06208ED /* BoardScene+Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Look.swift"; sourceTree = "<group>"; };
 		033B88B1530A240D8BB259A1 /* RollHomeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollHomeApp.swift; sourceTree = "<group>"; };
 		0E2FFE574384317AD5820500 /* win.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = win.wav; sourceTree = "<group>"; };
 		106ADC8533D3755A59172CAF /* eep.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = eep.wav; sourceTree = "<group>"; };
@@ -76,6 +79,7 @@
 		DF520F66521C23F5E83805F6 /* BoardScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardScene.swift; sourceTree = "<group>"; };
 		DFC0816D21D81A7A5D7E84B5 /* roll.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = roll.wav; sourceTree = "<group>"; };
 		E933791280BD3B38047341DA /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		F5EE433803297930886F67FA /* Chapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapters.swift; sourceTree = "<group>"; };
 		FDA9381C0975FF0C808DC697 /* BoardScene+Twists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Twists.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -87,7 +91,9 @@
 				C1DB444721C4947905D147F3 /* BadgesScene.swift */,
 				DF520F66521C23F5E83805F6 /* BoardScene.swift */,
 				876416AB2A4CCA194A7B0D6B /* BoardScene+Gadgets.swift */,
+				008648019BCE070ED06208ED /* BoardScene+Look.swift */,
 				FDA9381C0975FF0C808DC697 /* BoardScene+Twists.swift */,
+				F5EE433803297930886F67FA /* Chapters.swift */,
 				AB0458841F005E5B986FF2E7 /* GameDirector.swift */,
 				9F399E3F26CDC50DCEED27B1 /* HomeScene.swift */,
 				5335C7089D96CB0A5F997FC2 /* Levels.swift */,
@@ -272,8 +278,10 @@
 				EB6D1F12D19C4A8844E6324B /* Badges.swift in Sources */,
 				B65C1F8473400470D483B471 /* BadgesScene.swift in Sources */,
 				1DEDCDCCAEA1910F92E58E80 /* BoardScene+Gadgets.swift in Sources */,
+				C10184F62FA76D783DD8CC4B /* BoardScene+Look.swift in Sources */,
 				6C6E1C6F39BE89AFF3BF3706 /* BoardScene+Twists.swift in Sources */,
 				8568CC106FEB27F4A88560CA /* BoardScene.swift in Sources */,
+				F8CF1EB27E390A4DCA633772 /* Chapters.swift in Sources */,
 				36ADFAA30C6371B74E08775D /* GameDirector.swift in Sources */,
 				12B5CF04A798CB9FBD09E34D /* HomeScene.swift in Sources */,
 				99C4A2C603177245FD379B01 /* InputHub.swift in Sources */,
