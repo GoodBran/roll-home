@@ -64,13 +64,13 @@ enum Badge: String, CaseIterable {
         case .shakeItOff: return "Woke the marble with a good shake."
         case .hotAir: return "Blew the marble uphill."
         case .peekaboo: return "Covered the phone so the shy marble could go home."
-        case .cameraShy: return "Took a screenshot. The marble posed."
-        case .patience: return "Won by doing absolutely nothing."
-        case .outOfSight: return "Left the app. The marble went home while nobody watched."
+        case .cameraShy: return "Caught the marble on camera."
+        case .patience: return "Waited for the marble to trust you."
+        case .outOfSight: return "Left the app and came back to a different game."
         case .upsideDowner: return "Played with the phone upside down."
-        case .bellyUp: return "Laid the phone face down and listened."
+        case .bellyUp: return "Woke the marble in the dark."
         case .powerNap: return "Recharged a sleepy marble."
-        case .ruleBreaker: return "Found out restart doesn't restart."
+        case .ruleBreaker: return "Used restart to unlock the marble."
         case .babySteps: return "Got home one tiny step at a time."
         case .liarLiar: return "Rolled through a fake block."
         case .lightsOut: return "Found the way home in the dark."
@@ -104,33 +104,33 @@ enum Badge: String, CaseIterable {
         switch self {
         case .curious: return "Have a look around."
         case .firstRoll: return "Every journey starts with one swipe."
-        case .somethingsOff: return "Up isn't always up."
-        case .tiltAWhirl: return "Some boards aren't for fingers."
-        case .shakeItOff: return "Some marbles are heavy sleepers."
-        case .hotAir: return "Some hills need a little breath."
-        case .peekaboo: return "Some marbles are shy. Give them some privacy."
-        case .cameraShy: return "Some marbles love a photo."
-        case .patience: return "Sometimes the best move is no move."
-        case .outOfSight: return "Some marbles only move when you're not looking."
-        case .upsideDowner: return "Some marbles see the world differently."
-        case .bellyUp: return "Some marbles are afraid of the light."
-        case .powerNap: return "Some marbles run out of battery."
-        case .ruleBreaker: return "Not every button does what it says."
-        case .babySteps: return "Slow and steady."
-        case .liarLiar: return "Don't trust everything you see."
-        case .lightsOut: return "Find your way without the lights."
-        case .aroundTheWorld: return "The edge isn't always the end."
-        case .catchMe: return "Some holes don't like to wait."
-        case .doubleTrouble: return "Two heads are better than one. Usually."
-        case .roleReversal: return "Who's really going home?"
-        case .rollASix: return "Some holes are picky."
-        case .shadowBoxer: return "Watch where the light falls."
-        case .contrarian: return "Don't believe every sign."
-        case .pillowFight: return "Soft things push back."
-        case .stickerShock: return "Some boards have a corner coming loose."
-        case .bigPicture: return "Some boards don't fit on the screen."
-        case .origami: return "Paper folds."
-        case .mixedSignals: return "Beat every level that lies about directions."
+        case .somethingsOff: return "That went well. Probably."
+        case .tiltAWhirl: return "Careful with that glass of water."
+        case .shakeItOff: return "Some dreams survive a gentle knock."
+        case .hotAir: return "A dandelion would love it here."
+        case .peekaboo: return "Even marbles get stage fright."
+        case .cameraShy: return "One for the scrapbook."
+        case .patience: return "Good things take their time."
+        case .outOfSight: return "It has plans for when the coast is clear."
+        case .upsideDowner: return "Odd place for a smile."
+        case .bellyUp: return "A little midnight in the afternoon."
+        case .powerNap: return "It's been a long journey on one little spark."
+        case .ruleBreaker: return "Old habits come in handy."
+        case .babySteps: return "Every little bit counts."
+        case .liarLiar: return "It looked solid from here."
+        case .lightsOut: return "You know the way by heart. Right?"
+        case .aroundTheWorld: return "What a small world."
+        case .catchMe: return "There's a rhythm to the chase."
+        case .doubleTrouble: return "Someone's always tired."
+        case .roleReversal: return "Familiar faces in strange places."
+        case .rollASix: return "A very exclusive club."
+        case .shadowBoxer: return "High noon would make this easier."
+        case .contrarian: return "Who drew this map?"
+        case .pillowFight: return "A soft spot for surprises."
+        case .stickerShock: return "That finish looks almost too perfect."
+        case .bigPicture: return "A little too much scenery."
+        case .origami: return "Two distant places share a line."
+        case .mixedSignals: return "Find your bearings in every strange place."
         case .halfwayHome: return "Keep rolling."
         case .homeSweetHome: return "Go all the way home."
         case .perfectionist: return "Collect lots of three-star finishes."
@@ -139,8 +139,8 @@ enum Badge: String, CaseIterable {
         case .stubborn: return "Try, try and try again."
         case .wrongWay: return "Walls are not doors."
         case .neverGiveUp: return "Some levels deserve another go."
-        case .poke: return "The marble on the home screen is ticklish."
-        case .nightOwl: return "Play when everyone else is asleep."
+        case .poke: return "The opening act is ticklish."
+        case .nightOwl: return "Still awake?"
         }
     }
 
@@ -263,11 +263,13 @@ enum Badges {
     static func levelFinished(_ level: Level, number: Int, playTime: TimeInterval) {
         let levels = GameDirector.shared.levels
         unlock(.firstRoll)
-        if level.twist != .none { unlock(.somethingsOff) }
+        if !level.isPlain { unlock(.somethingsOff) }
         if let badge = Badge.forTwist(level.twist) { unlock(badge) }
 
         let lying: Set<Twist> = [.flip, .mirror, .reverse, .turn, .spin, .lag]
-        let lyingDone = levels.indices.filter { lying.contains(levels[$0].twist) }.allSatisfy { Progress.stars(for: $0 + 1) > 0 }
+        let lyingDone = levels.indices.filter {
+            lying.contains(levels[$0].twist) || levels[$0].control != .swipe
+        }.allSatisfy { Progress.stars(for: $0 + 1) > 0 }
         if lyingDone { unlock(.mixedSignals) }
 
         let finished = levels.indices.filter { Progress.stars(for: $0 + 1) > 0 }.count
@@ -282,7 +284,7 @@ enum Badges {
     }
 }
 
-/// A pill that drops in from the top: "Badge unlocked · Camera Shy". Queued, one at a time.
+/// Unlocks appear one at a time. Keep the clock and controls clear during play.
 @MainActor
 enum Toast {
     enum Item {
@@ -292,7 +294,7 @@ enum Toast {
     }
 
     private static var queue: [Item] = []
-    private static var showing = false
+    private(set) static var showing = false
 
     static func show(_ item: Item) {
         queue.append(item)
@@ -311,11 +313,14 @@ enum Toast {
         let item = queue.removeFirst()
         let top = scene.size.height - max(GameDirector.shared.safeInsets.top, 40)
 
+        let playing = (scene as? BoardScene).map { $0.state != .won } ?? false
         let toast = SKNode()
         toast.zPosition = 5000
-        toast.position = CGPoint(x: scene.size.width / 2, y: scene.size.height + 60)
+        let offscreen = playing ? -60 : scene.size.height + 60
+        toast.position = CGPoint(x: scene.size.width / 2, y: offscreen)
+        if playing { toast.setScale(0.63) }
         scene.addChild(toast)
-        let width: CGFloat = min(scene.size.width - 32, 340)
+        let width: CGFloat = playing ? 320 : min(scene.size.width - 134, 318)
         let lip = SKShapeNode(rectOf: CGSize(width: width, height: 64), cornerRadius: 32)
         lip.fillColor = UIColor(hex: 0xDCD2C3)
         lip.strokeColor = .clear
@@ -347,16 +352,21 @@ enum Toast {
         let name = TextNode(words.title, size: 18, weight: .heavy)
         name.horizontalAlignmentMode = .left
         name.position = CGPoint(x: -width / 2 + 72, y: -9)
+        if name.frame.width > width - 86 { name.setScale((width - 86) / name.frame.width) }
         toast.addChild(name)
 
         Sound.shared.play(.star, volume: 0.8)
         Haptics.success()
-        let drop = SKAction.moveTo(y: top - 40, duration: 0.35)
+        let destination = playing ? max(GameDirector.shared.safeInsets.bottom, 16) + 16 : top - 40
+        let drop = SKAction.moveTo(y: destination, duration: 0.35)
         drop.timingMode = .easeOut
-        let lift = SKAction.moveTo(y: scene.size.height + 60, duration: 0.3)
+        let lift = SKAction.moveTo(y: offscreen, duration: 0.3)
         lift.timingMode = .easeIn
         medal.run(.sequence([.wait(forDuration: 0.3), .rotate(byAngle: .pi * 2, duration: 0.5)]))
-        toast.run(.sequence([drop, .wait(forDuration: 2.2), lift, .removeFromParent()])) { next() }
+        toast.run(.sequence([drop, .wait(forDuration: 2.2), lift, .removeFromParent()]))
+        // A scene can disappear during this animation. Its actions then stop,
+        // so the lifetime of the unlock queue cannot depend on an action finishing.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.9) { next() }
     }
 }
 

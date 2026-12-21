@@ -9,6 +9,8 @@ final class BadgesScene: SKScene {
     private var themeNodes: [(node: SKNode, theme: BoardTheme)] = []
     private var skinRing: SKShapeNode?
     private var themeRing: SKShapeNode?
+    private let skinName = TextNode(MarbleSkin.current.name, size: 15, weight: .bold, color: Palette.faintText)
+    private let themeName = TextNode(BoardTheme.current.name, size: 15, weight: .bold, color: Palette.faintText)
     private var backButton: SKNode?
     private var detail: SKNode?
     private var contentTop: CGFloat = 0
@@ -17,6 +19,8 @@ final class BadgesScene: SKScene {
     private var dragStart: CGPoint?
     private var dragOrigin: CGFloat = 0
     private var dragged = false
+    private var lastDrag: (y: CGFloat, time: TimeInterval)?
+    private var velocity: CGFloat = 0
 
     override func didMove(to view: SKView) {
         backgroundColor = Palette.background
@@ -67,6 +71,7 @@ final class BadgesScene: SKScene {
             cellNode.addChild(name)
             content.addChild(cellNode)
             medals.append((cellNode, badge))
+            guard !UIAccessibility.isReduceMotionEnabled else { continue }
             cellNode.setScale(0.5)
             cellNode.alpha = 0
             let pop = SKAction.group([.scale(to: 1, duration: 0.25), .fadeIn(withDuration: 0.15)])
@@ -94,18 +99,27 @@ final class BadgesScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let point = touches.first?.location(in: self) else { return }
+        guard let touch = touches.first else { return }
+        let point = touch.location(in: self)
         dragStart = point
         dragOrigin = content.position.y
-        dragged = false
+        dragged = point.y < viewTop && content.action(forKey: "settle") != nil
+        lastDrag = (point.y, touch.timestamp)
+        velocity = 0
         content.removeAction(forKey: "settle")
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard detail == nil, let start = dragStart, let point = touches.first?.location(in: self) else { return }
+        guard detail == nil, let start = dragStart, start.y < viewTop, let touch = touches.first else { return }
+        let point = touch.location(in: self)
         let dy = point.y - start.y
         if abs(dy) > 8 { dragged = true }
         guard dragged else { return }
+        if let last = lastDrag {
+            let dt = max(touch.timestamp - last.time, 1.0 / 120.0)
+            velocity = velocity * 0.3 + (point.y - last.y) / CGFloat(dt) * 0.7
+        }
+        lastDrag = (point.y, touch.timestamp)
         var y = dragOrigin + dy
         // Rubber-band past the ends.
         if y < scrollRange.lowerBound { y = scrollRange.lowerBound - (scrollRange.lowerBound - y) * 0.35 }
@@ -114,14 +128,15 @@ final class BadgesScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        defer { dragStart = nil }
-        let clamped = min(max(content.position.y, scrollRange.lowerBound), scrollRange.upperBound)
-        if clamped != content.position.y {
-            let settle = SKAction.moveTo(y: clamped, duration: 0.25)
-            settle.timingMode = .easeOut
-            content.run(settle, withKey: "settle")
+        defer { dragStart = nil; lastDrag = nil }
+        guard let touch = touches.first, let start = dragStart else { return }
+        if dragged {
+            let fling = touch.timestamp - (lastDrag?.time ?? 0) < 0.08 && !UIAccessibility.isReduceMotionEnabled
+            settleScroll(velocity: fling ? velocity : 0)
+            return
         }
-        guard !dragged, let point = touches.first?.location(in: self) else { return }
+        let point = touch.location(in: self)
+        guard start.distance(to: point) < 16 else { return }
 
         if let detail {
             detail.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()]))
@@ -136,11 +151,18 @@ final class BadgesScene: SKScene {
         }
         guard point.y < viewTop else { return }
         let local = convert(point, to: content)
-        for item in skinNodes where item.node.hit(local, slop: 8) {
+        // A rolling skin has a sheet of markings much wider than its circular mask.
+        // Hit the visible column, so a neighbour's hidden artwork can't steal the tap.
+        func hitOption(_ node: SKNode, count: Int) -> Bool {
+            let halfWidth = (size.width - 48) / CGFloat(count) / 2
+            return abs(local.x - node.position.x) <= halfWidth && (-52...32).contains(local.y - node.position.y)
+        }
+        for item in skinNodes where hitOption(item.node, count: skinNodes.count) {
             pressPulse(item.node)
             if item.skin.unlocked {
                 Sound.shared.play(.pop, volume: 0.6)
                 MarbleSkin.current = item.skin
+                skinName.string = item.skin.name
                 moveRing(skinRing, to: item.node)
             } else {
                 Sound.shared.play(.knock, volume: 0.4)
@@ -149,11 +171,12 @@ final class BadgesScene: SKScene {
             }
             return
         }
-        for item in themeNodes where item.node.hit(local, slop: 8) {
+        for item in themeNodes where hitOption(item.node, count: themeNodes.count) {
             pressPulse(item.node)
             if item.theme.unlocked {
                 Sound.shared.play(.pop, volume: 0.6)
                 BoardTheme.current = item.theme
+                themeName.string = item.theme.name
                 moveRing(themeRing, to: item.node)
             } else {
                 Sound.shared.play(.knock, volume: 0.4)
@@ -172,6 +195,19 @@ final class BadgesScene: SKScene {
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         dragStart = nil
+        lastDrag = nil
+        settleScroll(velocity: 0)
+    }
+
+    private func settleScroll(velocity: CGFloat) {
+        let range = scrollRange
+        let y = content.position.y
+        let glide = range.contains(y) ? max(-550, min(550, velocity * 0.2)) : 0
+        let target = min(max(y + glide, range.lowerBound), range.upperBound)
+        guard abs(target - y) > 0.5 else { return }
+        let settle = SKAction.moveTo(y: target, duration: min(0.48, 0.15 + Double(abs(target - y)) / 1200))
+        settle.timingMode = .easeOut
+        content.run(settle, withKey: "settle")
     }
 
     // MARK: Style
@@ -202,6 +238,11 @@ final class BadgesScene: SKScene {
         }
 
         heading("Marbles", y: -30)
+        for (name, y) in [(skinName, CGFloat(-30)), (themeName, CGFloat(-150))] {
+            name.horizontalAlignmentMode = .right
+            name.position = CGPoint(x: size.width - 24, y: y)
+            content.addChild(name)
+        }
         let skins = MarbleSkin.allCases
         let skinGap = (size.width - 48) / CGFloat(skins.count)
         let skinRing = ring(radius: 29)
@@ -243,7 +284,8 @@ final class BadgesScene: SKScene {
         guard let ring else { return }
         let slide = SKAction.move(to: node.position, duration: 0.2)
         slide.timingMode = .easeOut
-        ring.run(.sequence([slide, .scale(to: 1.15, duration: 0.08), .scale(to: 1, duration: 0.12)]))
+        if UIAccessibility.isReduceMotionEnabled { ring.position = node.position; return }
+        ring.run(.sequence([slide, .scale(to: 1.15, duration: 0.08), .scale(to: 1, duration: 0.12)]), withKey: "select")
     }
 
     // MARK: Detail card
@@ -279,7 +321,7 @@ final class BadgesScene: SKScene {
 
         medal.position = CGPoint(x: 0, y: 56)
         panel.addChild(medal)
-        if unlocked { medal.run(.rotate(byAngle: .pi * 2, duration: 0.6)) }
+        if unlocked, !UIAccessibility.isReduceMotionEnabled { medal.run(.rotate(byAngle: .pi * 2, duration: 0.6)) }
         let name = TextNode(title, size: 22, weight: .heavy)
         name.position = CGPoint(x: 0, y: -24)
         panel.addChild(name)

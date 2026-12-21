@@ -13,7 +13,7 @@ enum Palette {
     static let marble = UIColor(hex: 0xF2785C)
     static let marbleEdge = UIColor(hex: 0xD9603F)
     static let text = UIColor(hex: 0x5A524A)
-    static let faintText = UIColor(hex: 0x9A9087)
+    static let faintText = UIColor(hex: 0x796F66)
     static let star = UIColor(hex: 0xE3B341)
     static let starEmpty = UIColor(hex: 0xDDD3C5)
     static let accent = UIColor(hex: 0x4F8A8B)
@@ -149,12 +149,24 @@ func backdrop(size: CGSize) -> SKSpriteNode {
     return sprite
 }
 
+/// Share one soft dot instead of tessellating new circles at every impact.
+@MainActor private let puffTexture: SKTexture = {
+    let size = CGSize(width: 20, height: 20)
+    let image = UIGraphicsImageRenderer(size: size).image { context in
+        context.cgContext.setFillColor(UIColor.white.cgColor)
+        context.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
+    }
+    return SKTexture(image: image)
+}()
+
 /// Little puffs where the marble hits something.
+@MainActor
 func dustPuff(at point: CGPoint, in parent: SKNode, toward dx: CGFloat, _ dy: CGFloat, size: CGFloat) {
+    guard !UIAccessibility.isReduceMotionEnabled else { return }
     for i in 0..<4 {
-        let puff = SKShapeNode(circleOfRadius: size * CGFloat.random(in: 0.08...0.13))
-        puff.fillColor = UIColor.white.withAlphaComponent(0.75)
-        puff.strokeColor = .clear
+        let diameter = size * CGFloat.random(in: 0.13...0.21)
+        let puff = SKSpriteNode(texture: puffTexture, size: CGSize(width: diameter, height: diameter))
+        puff.alpha = 0.64
         puff.position = point
         puff.zPosition = 19
         parent.addChild(puff)

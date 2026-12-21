@@ -96,8 +96,27 @@ extension BoardScene {
     var chapter: Chapter { Chapter.of(index: index) }
 
     /// Text over the backdrop: light in the night sky and over a dark level's darkness.
-    var titleInk: UIColor { level.twist == .dark ? Chapter.night.ink : chapter.ink }
-    var statusInk: UIColor { level.twist == .dark ? Chapter.night.faintInk : chapter.faintInk }
+    var titleInk: UIColor { level.trick == .title ? Palette.text : level.twist == .dark ? Chapter.night.ink : chapter.ink }
+    var statusInk: UIColor { level.trick == .title ? Palette.faintText : level.twist == .dark ? Chapter.night.faintInk : chapter.faintInk }
+}
+
+/// The playable board and the home screen miniature share one drawing of each chapter.
+struct BoardArt {
+    let level: Level
+    let chapter: Chapter
+    let gridRect: CGRect
+    var cellSize: CGSize {
+        CGSize(width: gridRect.width / CGFloat(level.cols), height: gridRect.height / CGFloat(level.rows))
+    }
+    var cell: CGFloat { min(cellSize.width, cellSize.height) }
+
+    /// Board-layer position of the centre of a board cell. Works for cells just off the board too.
+    func point(_ cell: Cell) -> CGPoint {
+        CGPoint(
+            x: gridRect.minX + (CGFloat(cell.c) + 0.5) * cellSize.width,
+            y: gridRect.maxY - (CGFloat(cell.r) + 0.5) * cellSize.height
+        )
+    }
 
     /// Whether the board takes the chapter's colours (the default board theme) rather than a chosen one.
     var chapterColors: Bool { BoardTheme.current == .chapter }
@@ -113,6 +132,7 @@ extension BoardScene {
         var cells: [Cell] = []
         for r in 0..<level.rows {
             for c in 0..<level.cols where level.inBounds(Cell(c: c, r: r)) {
+                if level.trick == .escape, level.onRim(Cell(c: c, r: r)) { continue }
                 cells.append(Cell(c: c, r: r))
             }
         }
@@ -178,6 +198,11 @@ extension BoardScene {
             if members.contains(Cell(c: spot.c, r: spot.r + 1)) {
                 rects.append(CGRect(x: square.minX, y: square.midY - cellSize.height, width: square.width, height: cellSize.height))
             }
+            // Where four blocks meet, the bridges leave a pinhole in the middle: fill it.
+            if members.contains(Cell(c: spot.c + 1, r: spot.r)), members.contains(Cell(c: spot.c, r: spot.r + 1)),
+               members.contains(Cell(c: spot.c + 1, r: spot.r + 1)) {
+                rects.append(CGRect(x: square.midX, y: square.midY - cellSize.height, width: cellSize.width, height: cellSize.height))
+            }
         }
         let radius = cell * 0.2
         let shape = roundedOutline(of: rects, convex: radius, concave: radius * 0.5)
@@ -191,7 +216,8 @@ extension BoardScene {
         node.addChild(edge)
         let face = SKShapeNode(path: shape)
         face.fillColor = Palette.block
-        face.strokeColor = .clear
+        face.strokeColor = Palette.blockEdge.withAlphaComponent(chapter == .kitchen ? 0.85 : 0.4)
+        face.lineWidth = 1.3
         node.addChild(face)
 
         // A soft shine along each run of top edges.
@@ -274,7 +300,7 @@ extension BoardScene {
                 bubble.position = CGPoint(x: square.minX + size * (0.22 + random(k + 2) * 0.56), y: square.minY + size * (0.18 + random(k + 4) * 0.4))
                 node.addChild(bubble)
             }
-        case .night:
+        case .night, .trust:
             for k in 0..<2 {
                 let crater = SKShapeNode(circleOfRadius: size * (0.06 + random(k) * 0.06))
                 crater.fillColor = Palette.blockEdge.withAlphaComponent(0.75)
@@ -327,7 +353,7 @@ extension BoardScene {
             node.addChild(line)
             node.addChild(dot())
             return node
-        case .night:
+        case .night, .trust:
             guard jitter(spot, 1) < 0.35 else { return dot() }
             let star = starNode(radius: cell * 0.07, filled: true)
             star.fillColor = color
@@ -337,6 +363,36 @@ extension BoardScene {
     }
 
     // MARK: Hole
+
+    /// A hole: rim, pit and a slow ripple.
+    func holeLook(dark: Bool) -> SKNode {
+        let node = SKNode()
+        let ring = SKShapeNode(circleOfRadius: cell * 0.41)
+        ring.strokeColor = dark ? Palette.star : Palette.holeRim
+        ring.fillColor = .clear
+        ring.lineWidth = 3
+        node.addChild(ring)
+        // A slow ripple, so the goal catches the eye without shouting.
+        ring.run(.repeatForever(.sequence([
+            .group([.scale(to: 1.45, duration: 1.4), .fadeOut(withDuration: 1.4)]),
+            .scale(to: 1, duration: 0), .fadeIn(withDuration: 0), .wait(forDuration: 0.9),
+        ])))
+        let rim = SKShapeNode(circleOfRadius: cell * 0.41)
+        rim.fillColor = Palette.holeRim
+        rim.strokeColor = .clear
+        node.addChild(rim)
+        let hole = SKShapeNode(circleOfRadius: cell * 0.35)
+        hole.fillColor = Palette.hole
+        hole.strokeColor = .clear
+        node.addChild(hole)
+        let depth = SKShapeNode(circleOfRadius: cell * 0.27)
+        depth.fillColor = UIColor(hex: 0x29231F)
+        depth.strokeColor = .clear
+        depth.position = CGPoint(x: 0, y: -cell * 0.05)
+        node.addChild(depth)
+        if !dark, let trim = holeTrim() { node.addChild(trim) }
+        return node
+    }
 
     /// The chapter's trim round the hole: a drain grate, grass, a plughole's shine, a swirl.
     func holeTrim() -> SKNode? {
@@ -376,7 +432,7 @@ extension BoardScene {
             shine.strokeColor = UIColor.white.withAlphaComponent(0.4)
             shine.lineWidth = 1.5
             return shine
-        case .night:
+        case .night, .trust:
             let swirl = CGMutablePath()
             swirl.addArc(center: .zero, radius: cell * 0.2, startAngle: 0, endAngle: .pi * 1.3, clockwise: false)
             let node = SKShapeNode(path: swirl)

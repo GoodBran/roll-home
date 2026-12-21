@@ -57,32 +57,71 @@ enum Twist: String, Decodable {
     case sleepy
     /// The board slopes down. Blowing into the mic pushes the marble uphill.
     case breeze
-    /// The marble hides from fingers. Covering the top of the phone lets it roll home on its own.
-    case shy
-    /// The marble won't move for swipes, but it poses for a screenshot and then rolls home.
-    case snap
-    /// The marble rolls home by itself once you stop touching the screen for a while.
-    case patient
-    /// The marble only moves while nobody is watching: leave the app and come back.
-    case away
+    // These tricks unlock manual play. None of them moves the marble.
+    case shy, snap, patient, away, facedown, charge, meta
     /// Swipes only work while the phone is held upside down.
     case upside
-    /// Lay the phone face down and the marble rolls home in the dark.
-    case facedown
-    /// The marble is out of battery: plug the phone in (or hold a finger down to charge it).
-    case charge
-    /// The restart button doesn't restart. It sends the marble home.
-    case meta
 
-    /// Levels you solve by swiping on the grid, where par counts.
-    var countsMoves: Bool {
+    var needsUnlock: Bool {
         switch self {
-        case .none, .flip, .mirror, .reverse, .turn, .spin, .lag, .step, .wrap, .liar, .dark, .runaway, .sleepy, .upside,
-             .twins, .whoshome, .dice, .shadow, .arrows, .pillow, .peel, .bigscreen, .fold:
-            return true
-        default:
-            return false
+        case .shy, .snap, .patient, .away, .facedown, .charge, .meta: return true
+        default: return false
         }
+    }
+
+    var countsMoves: Bool { self != .tilt && self != .breeze }
+
+    /// Both the controls and the tutorial hand use the same turn of the board.
+    func mapped(_ swipe: Direction, after moves: Int) -> Direction {
+        switch self {
+        case .flip: return swipe.step.dr != 0 ? swipe.opposite : swipe
+        case .mirror: return swipe.step.dc != 0 ? swipe.opposite : swipe
+        case .reverse: return swipe.opposite
+        case .turn: return swipe.clockwise
+        case .spin:
+            var turned = swipe
+            for _ in 0..<(moves % 4) { turned = turned.clockwise }
+            return turned
+        default: return swipe
+        }
+    }
+}
+
+/// Extra finger rules can be paired with different board mechanics.
+enum Control: String, Decodable {
+    case swipe, sling, boomerang, anchor, handoff, chase, pin, tap, cross, alternate, counterturn
+
+    func startsAtHole(after moves: Int) -> Bool {
+        self == .anchor || self == .chase || (self == .handoff && moves.isMultiple(of: 2))
+    }
+
+    func mapped(_ input: Direction, after moves: Int) -> Direction {
+        switch self {
+        case .swipe, .anchor, .pin, .handoff, .boomerang: return input
+        case .sling, .tap, .chase: return input.opposite
+        case .alternate: return moves.isMultiple(of: 2) ? input : input.opposite
+        case .counterturn: return input.clockwise.opposite
+        case .cross: return input.step.dc == 0 ? input.clockwise : input.clockwise.opposite
+        }
+    }
+}
+
+/// A boomerang must come back close to its origin before lift-off.
+/// Remember the furthest point so the return stroke cannot reverse the aim.
+struct Boomerang {
+    private(set) var tip: CGPoint?
+    private var reach: CGFloat = 40
+
+    mutating func drag(from start: CGPoint, to point: CGPoint) {
+        let length = hypot(point.x - start.x, point.y - start.y)
+        if length >= reach {
+            reach = length
+            tip = point
+        }
+    }
+
+    func release(from start: CGPoint, at point: CGPoint) -> CGPoint? {
+        hypot(point.x - start.x, point.y - start.y) <= 24 ? tip : nil
     }
 }
 
@@ -124,9 +163,17 @@ enum Direction: CaseIterable {
     }
 }
 
+/// The last chapter pairs ordinary grid physics with a puzzle outside the grid.
+enum Trick: String, Decodable, CaseIterable {
+    case missing, stage, escape, victory, quake, bridge, deja, gravity, jealous, erase
+    case rewind, lock, flatten, restart, eclipse, sticker, loading, tutorial, shrink, title
+}
+
 private struct LevelFile: Decodable {
     struct Spec: Decodable {
         let twist: Twist
+        let control: Control?
+        let trick: Trick?
         let rows: [String]
     }
 
@@ -161,6 +208,7 @@ struct PlayState: Hashable {
     var fold = 0
     /// Peel levels: whether the sticker has come off.
     var peeled = false
+    var copycat: Cell?
 }
 
 /// Something the player does: a swipe, or one of the free gestures.
@@ -196,6 +244,25 @@ struct MoveResult {
 /// The rules must match tools/level_lab.py, which checks every level and sets its par.
 struct Level {
     let twist: Twist
+    let control: Control
+    let trick: Trick?
+    let gates: [Cell]
+    let partner: Cell?
+    let trap: Cell?
+    var isPlain: Bool { trick == nil && twist == .none && control == .swipe }
+    var countsMoves: Bool {
+        twist.countsMoves && ![.stage, .sticker, .deja].contains(trick)
+    }
+
+    func onRim(_ spot: Cell) -> Bool {
+        spot.c == 0 || spot.r == 0 || spot.c == cols - 1 || spot.r == rows - 1
+    }
+
+    /// Input rules are bijections, so they change the gestures but preserve shortest paths.
+    func mapped(_ input: Direction, after moves: Int) -> Direction {
+        twist.mapped(control.mapped(input, after: moves), after: moves)
+    }
+
     let cols: Int
     let rows: Int
     /// Everything drawn as a block, real or not.
@@ -219,17 +286,21 @@ struct Level {
     /// Fewest swipes that solve the level, worked out by search.
     private(set) var par = 0
 
-    init?(twist: Twist, rows lines: [String]) {
+    init?(twist: Twist, rows lines: [String], control: Control = .swipe, trick: Trick? = nil) {
         guard let width = lines.first?.count, width > 0 else { return nil }
         var blocks = Set<Cell>(), solid = Set<Cell>(), ghosts = Set<Cell>(), walls = Set<Cell>(), pillows = Set<Cell>()
         var void = Set<Cell>()
         var arrows: [Cell: Direction] = [:]
         var start: Cell?, twin: Cell?, painted: Cell?
+        var gates = [Cell]()
+        var trap: Cell?
         var holeSpots: [Int: Cell] = [:]
         for (r, line) in lines.enumerated() {
             for (c, character) in line.enumerated() {
                 let cell = Cell(c: c, r: r)
                 switch character {
+                case "!": gates.append(cell)
+                case "X": trap = cell
                 case "#": blocks.insert(cell); solid.insert(cell)
                 case "g": blocks.insert(cell); ghosts.insert(cell)
                 case "x": solid.insert(cell); walls.insert(cell)
@@ -250,6 +321,11 @@ struct Level {
         }
         guard let start, holeSpots[1] != nil else { return nil }
         self.twist = twist
+        self.control = control
+        self.trick = trick
+        self.gates = gates
+        self.partner = twin
+        self.trap = trap
         cols = width
         rows = lines.count
         self.blocks = blocks
@@ -267,7 +343,7 @@ struct Level {
     }
 
     var initialState: PlayState {
-        PlayState(marble: start, twin: twinStart, die: twist == .dice ? Die() : nil)
+        PlayState(marble: start, twin: twinStart, die: twist == .dice ? Die() : nil, copycat: trick == .jealous ? partner : nil)
     }
 
     /// On the board: inside the grid and not one of a shaped board's missing cells.
@@ -311,7 +387,18 @@ struct Level {
     /// round; step and dice levels move one cell). Pillows bounce it back once, floor arrows
     /// turn it the opposite way, and rolling over the hole drops it in. Nil if it can't move.
     func move(_ state: PlayState, _ swipe: Direction) -> MoveResult? {
-        let hole = holeCell(state)
+        var shadow = state.copycat
+        if var other = shadow {
+            // Both move on a successful roll. Only the copy falls through the cracked tile.
+            while true {
+                let next = Cell(c: other.c + swipe.step.dc, r: other.r + swipe.step.dr)
+                if !isOpen(next) { break }
+                if next == trap { shadow = nil; break }
+                other = next
+                shadow = other
+            }
+        }
+        let hole = shadow == nil ? holeCell(state) : nil
         var direction = swipe
         var current = state.marble
         var die = state.die
@@ -321,6 +408,7 @@ struct Level {
         func finish(rolledIn: Bool) -> MoveResult {
             var next = state
             next.die = die
+            next.copycat = shadow
             if rolledIn {
                 next.marble = current
                 return MoveResult(state: next, route: route, rolledIn: true)
@@ -439,25 +527,47 @@ struct Level {
         return nil
     }
 
-    /// Just the swipes of the solution, for twists whose marble rolls home by itself.
-    func swipes(from state: PlayState) -> [Direction]? {
-        solution(from: state)?.compactMap(\.direction)
+    /// What the player's finger should do next. On a lag board, the stored swipe
+    /// will play first, even if it takes the marble into a dead end.
+    func hint(from state: PlayState, moves: Int, pending: Direction?) -> Action? {
+        var projected = state
+        if twist == .lag, let pending, let result = move(state, pending) {
+            if result.rolledIn { return .swipe(pending) }
+            projected = result.state
+        }
+        guard let next = solution(from: projected)?.first else { return nil }
+        guard case .swipe(let heading) = next else { return next }
+        return Direction.allCases.first { mapped($0, after: moves) == heading }.map(Action.swipe)
     }
 
     /// The move count for three stars.
-    var movePar: Int { twist == .lag ? par + 1 : par }
+    var movePar: Int { par + (twist == .lag ? 1 : trick == .rewind ? 3 : 0) }
 
     /// Seconds to finish within for three stars. Tight on purpose: a twist level only
     /// gets three stars from someone who sees through it fast.
     var goldTime: TimeInterval {
+        if let trick {
+            switch trick {
+            case .stage, .sticker: return 14
+            case .deja: return 30
+            case .gravity: return 10 + Double(movePar) * 2.4
+            default: return 9 + Double(movePar) * 1.7
+            }
+        }
+        // Allow for replacing a finger between moves, without relaxing par.
+        let setup = control == .pin || control.startsAtHole(after: 0) || control == .boomerang ? Double(par) * 0.5 : 0
+        return setup + baseTime
+    }
+
+    private var baseTime: TimeInterval {
         switch twist {
+        case .none where !isPlain: return 5 + Double(par) * 1.5
         case .none: return 3 + Double(par) * 1.1
-        case .tilt: return 12
-        case .breeze: return 15
-        case .shy, .snap, .away, .facedown: return 10
-        case .patient: return 14
-        case .charge: return 16
-        case .meta: return 8
+        case .tilt: return 18
+        case .breeze: return 17
+        case .shy, .snap, .away, .facedown, .meta: return 7 + Double(par) * 1.4
+        case .patient: return 11 + Double(par) * 1.4
+        case .charge: return 10 + Double(par) * 1.4
         case .sleepy: return 6 + Double(par) * 1.2
         case .upside: return 9 + Double(par) * 1.5
         case .dice: return 6 + Double(par) * 1.4
@@ -467,29 +577,31 @@ struct Level {
         }
     }
 
+    var silverTime: TimeInterval { goldTime * (countsMoves ? 2 : 2.5) }
+
     /// Three stars needs both the move par and the gold time. Levels without
     /// moves to count go by time alone.
     func stars(moves: Int, seconds: TimeInterval) -> Int {
-        if twist.countsMoves {
-            if moves <= movePar, seconds <= goldTime { return 3 }
-            if moves <= movePar + 2, seconds <= goldTime * 2 { return 2 }
-            return 1
-        }
-        if seconds <= goldTime { return 3 }
-        if seconds <= goldTime * 2.5 { return 2 }
+        if seconds <= goldTime, !countsMoves || moves <= movePar { return 3 }
+        if seconds <= silverTime, !countsMoves || moves <= movePar + 2 { return 2 }
         return 1
     }
 
-    static func loadAll() -> [Level] {
-        guard let url = Bundle.main.url(forResource: "levels", withExtension: "json"),
+    static func loadAll(from url: URL? = Bundle.main.url(forResource: "levels", withExtension: "json")) -> [Level] {
+        guard let url,
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(LevelFile.self, from: data) else { return [] }
-        return file.levels.compactMap { Level(twist: $0.twist, rows: $0.rows) }
+        return file.levels.compactMap { Level(twist: $0.twist, rows: $0.rows, control: $0.control ?? .swipe, trick: $0.trick) }
     }
 }
 
 /// Best stars and unlocked levels, saved on the device. Level numbers start at 1.
 enum Progress {
+    static var foundMissing: Bool {
+        get { unlocked > 46 || UserDefaults.standard.bool(forKey: "foundMissing") }
+        set { UserDefaults.standard.set(newValue, forKey: "foundMissing") }
+    }
+
     static var unlocked: Int {
         max(1, UserDefaults.standard.integer(forKey: "unlocked"))
     }
@@ -498,9 +610,22 @@ enum Progress {
         UserDefaults.standard.integer(forKey: "stars.\(number)")
     }
 
-    static func record(number: Int, stars: Int) {
+    // Retain previous records, but compare runs only on the same puzzle.
+    private static func timeKey(_ number: Int) -> String {
+        number <= 2 ? "perfectTime.\(number)" : "perfectTime.campaign6.\(number)"
+    }
+
+    /// Personal times are comparable only on runs that met both three-star goals.
+    static func bestTenths(for number: Int) -> Int? {
+        UserDefaults.standard.object(forKey: timeKey(number)) as? Int
+    }
+
+    static func record(number: Int, stars: Int, tenths: Int) {
         let defaults = UserDefaults.standard
         if stars > self.stars(for: number) { defaults.set(stars, forKey: "stars.\(number)") }
+        if stars == 3, tenths < (bestTenths(for: number) ?? Int.max) {
+            defaults.set(tenths, forKey: timeKey(number))
+        }
         if number + 1 > unlocked { defaults.set(number + 1, forKey: "unlocked") }
     }
 }
@@ -518,6 +643,40 @@ extension Level {
     func solution(from cell: Cell) -> [Direction]? {
         var state = initialState
         state.marble = cell
-        return swipes(from: state)
+        return solution(from: state)?.compactMap(\.direction)
+    }
+}
+
+extension Cell {
+    func heading(to cell: Cell) -> Direction {
+        if cell.c != c { return cell.c > c ? .right : .left }
+        return cell.r > r ? .down : .up
+    }
+}
+
+extension Level {
+    /// Validate the stored path against the board before playing it in reverse.
+    func bridgeTrace() -> [Cell] {
+        if let saved = UserDefaults.standard.array(forKey: "trust.bridge") as? [Int],
+           saved.first == start.r * cols + start.c {
+            var path = [start]
+            var state = initialState
+            for index in saved.dropFirst() {
+                let next = Cell(c: index % cols, r: index / cols)
+                guard let roll = move(state, state.marble.heading(to: next)), roll.state.marble == next else { break }
+                state = roll.state
+                path.append(next)
+                if roll.rolledIn { return path }
+            }
+        }
+        var path = [start]
+        var state = initialState
+        for action in solution(from: state) ?? [] {
+            if let dir = action.direction, let roll = move(state, dir) {
+                state = roll.state
+                path.append(state.marble)
+            }
+        }
+        return path
     }
 }

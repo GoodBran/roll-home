@@ -9,8 +9,10 @@ struct RootView: View {
                 // A swipe that starts near the bottom edge goes to the game first, not to the home gesture.
                 .defersSystemGestures(on: .bottom)
             #if targetEnvironment(simulator)
-            SimulatorDebugPanel()
-                .padding(.bottom, 6)
+            if !UserDefaults.standard.bool(forKey: "hideSensors") {
+                SimulatorDebugPanel()
+                    .padding(.bottom, 6)
+            }
             #endif
         }
         .background(Color.black)
@@ -34,6 +36,13 @@ struct GameView: UIViewRepresentable {
 
 final class GameSKView: SKView {
     private var started = false
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if let screen = window?.windowScene?.screen {
+            preferredFramesPerSecond = screen.maximumFramesPerSecond
+        }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

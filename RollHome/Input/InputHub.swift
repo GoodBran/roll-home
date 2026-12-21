@@ -91,8 +91,7 @@ final class InputHub {
 
     // MARK: Microphone
 
-    private let engine = AVAudioEngine()
-    private let meter = MicMeter()
+    private let mic = MicEngine()
     private(set) var micRunning = false
 
     /// 0 (silence) to 1 (blowing straight into the mic).
@@ -100,7 +99,7 @@ final class InputHub {
         #if targetEnvironment(simulator)
         if simulatedMic > 0 { return simulatedMic }
         #endif
-        return CGFloat(meter.read())
+        return CGFloat(mic.meter.read())
     }
 
     /// Asks for mic permission if needed, then starts listening. Calls back with whether it is listening.
@@ -113,61 +112,45 @@ final class InputHub {
                 // The level may have been left while the permission prompt was up.
                 guard hub.micOwners.contains(id) else { return }
                 guard granted else { completion(false); return }
-                completion(hub.beginListening())
+                hub.mic.start { listening in
+                    Task { @MainActor in
+                        let hub = InputHub.shared
+                        guard hub.micOwners.contains(id) else {
+                            // Left while it was starting up.
+                            if hub.micOwners.isEmpty { hub.mic.stop() }
+                            return
+                        }
+                        hub.micRunning = listening
+                        completion(listening)
+                    }
+                }
             }
         }
     }
 
     func stopMic(for owner: AnyObject) {
-        micOwners.remove(ObjectIdentifier(owner))
-        guard micOwners.isEmpty, micRunning else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
+        guard micOwners.remove(ObjectIdentifier(owner)) != nil, micOwners.isEmpty else { return }
         micRunning = false
-        meter.reset()
-        // Back to the game's usual session, so the music keeps playing.
-        Sound.shared.useAmbientSession()
-    }
-
-    private func beginListening() -> Bool {
-        if micRunning { return true }
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
-            try session.setActive(true)
-        } catch {
-            return false
-        }
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.channelCount > 0, format.sampleRate > 0 else { return false }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTap(meter))
-        do {
-            try engine.start()
-        } catch {
-            input.removeTap(onBus: 0)
-            return false
-        }
-        micRunning = true
-        return true
-    }
-
-    // Built outside the main actor: these closures run on audio and permission threads.
-    nonisolated private static func makeTap(_ meter: MicMeter) -> AVAudioNodeTapBlock {
-        { buffer, _ in meter.ingest(buffer) }
+        mic.stop()
     }
 
     nonisolated private static func requestRecordPermission(_ done: @escaping @Sendable (Bool) -> Void) {
         AVAudioApplication.requestRecordPermission { granted in done(granted) }
     }
 
-    // MARK: Screenshots
+    // MARK: Battery
 
-    /// Set by a level that wants to know when the player takes a real screenshot.
-    var onScreenshot: (() -> Void)?
+    private var batteryOwner: ObjectIdentifier?
 
-    func simulateScreenshot() {
-        onScreenshot?()
+    func startBattery(for owner: AnyObject) {
+        batteryOwner = ObjectIdentifier(owner)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+    }
+
+    func stopBattery(for owner: AnyObject) {
+        guard batteryOwner == ObjectIdentifier(owner) else { return }
+        batteryOwner = nil
+        UIDevice.current.isBatteryMonitoringEnabled = false
     }
 
     // MARK: Simulator stand-ins
@@ -176,6 +159,10 @@ final class InputHub {
     var simulatedGravity = CGVector(dx: 0, dy: -0.7)
     var simulatedMic: CGFloat = 0
     var simulatedFaceDown = false
+
+    func simulateScreenshot() {
+        NotificationCenter.default.post(name: UIApplication.userDidTakeScreenshotNotification, object: nil)
+    }
 
     /// Pretends a charger was plugged in or pulled out.
     func simulateCharger() {
@@ -194,12 +181,71 @@ final class InputHub {
 
     private init() {
         let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { InputHub.shared.onScreenshot?() }
-        }
         center.addObserver(forName: UIDevice.proximityStateDidChangeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { InputHub.shared.onProximity?(UIDevice.current.proximityState) }
         }
+    }
+}
+
+/// The mic, started and stopped on its own queue in the order asked. Switching the audio
+/// session can take a moment on a phone (and can hang outright in the simulator); the game
+/// must keep drawing meanwhile.
+final class MicEngine: @unchecked Sendable {
+    let meter = MicMeter()
+    private let queue = DispatchQueue(label: "rollhome.mic")
+    private let engine = AVAudioEngine()
+    // Only touched on `queue`.
+    private var running = false
+
+    func start(_ done: @escaping @Sendable (Bool) -> Void) {
+        queue.async { done(self.startNow()) }
+    }
+
+    func stop() {
+        queue.async { self.stopNow() }
+    }
+
+    private func startNow() -> Bool {
+        if running { return true }
+        let session = AVAudioSession.sharedInstance()
+        // A missing input or failed engine start can leave playback on the
+        // recording session even though the level is using its touch fallback.
+        defer { if !running { restorePlayback() } }
+        do {
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            return false
+        }
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.channelCount > 0, format.sampleRate > 0 else { return false }
+        let meter = meter
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in meter.ingest(buffer) }
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            return false
+        }
+        running = true
+        return true
+    }
+
+    private func stopNow() {
+        guard running else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        running = false
+        meter.reset()
+        restorePlayback()
+    }
+
+    private func restorePlayback() {
+        // Back to the game's usual session, so the music keeps playing.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.ambient, options: [.mixWithOthers])
+        try? session.setActive(true)
     }
 }
 
@@ -207,6 +253,9 @@ final class InputHub {
 final class MicMeter: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Float = 0
+    /// The room's own sound in dB: a fan, talking, the game's music through the speaker.
+    /// It follows quiet and steady sound, but not a breath, which sits far above it.
+    private var floor: Float = -50
 
     func read() -> Float {
         lock.lock()
@@ -217,6 +266,7 @@ final class MicMeter: @unchecked Sendable {
     func reset() {
         lock.lock()
         value = 0
+        floor = -50
         lock.unlock()
     }
 
@@ -228,9 +278,15 @@ final class MicMeter: @unchecked Sendable {
         for i in 0..<count { sum += samples[i] * samples[i] }
         let rms = (sum / Float(count)).squareRoot()
         let decibels = 20 * log10(max(rms, 1e-7))
-        // A quiet room sits around -55 dB, blowing straight into the mic near -10 dB.
-        let normalized = min(max((decibels + 55) / 45, 0), 1)
         lock.lock()
+        // A quiet room sits around -55 dB, blowing straight into the mic near -10 dB. Only
+        // sound well above the room's own level counts, so music or chatter never blows.
+        if decibels < floor {
+            floor += (decibels - floor) * 0.3
+        } else if decibels < -22 {
+            floor += (decibels - floor) * 0.02
+        }
+        let normalized = min(max((decibels - max(floor + 10, -45)) / 30, 0), 1)
         // Rise fast, fall slowly, so a breath feels steady instead of flickering.
         let rate: Float = normalized > value ? 0.6 : 0.15
         value += (normalized - value) * rate
@@ -240,15 +296,23 @@ final class MicMeter: @unchecked Sendable {
 
 @MainActor
 enum Haptics {
+    static var enabled: Bool {
+        get { UserDefaults.standard.object(forKey: "hapticsOn") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "hapticsOn") }
+    }
+
     static func tap(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) {
+        guard enabled else { return }
         UIImpactFeedbackGenerator(style: style).impactOccurred()
     }
 
     static func success() {
+        guard enabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     static func error() {
+        guard enabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.error)
     }
 }

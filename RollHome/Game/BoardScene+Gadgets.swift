@@ -70,11 +70,6 @@ extension BoardScene {
         curl.addChild(back)
         boardLayer.addChild(curl)
         curlNode = curl
-        // Every so often the corner lifts in a draught.
-        curl.run(.repeatForever(.sequence([
-            .wait(forDuration: 4.5),
-            .scale(to: 1.12, duration: 0.25), .scale(to: 1, duration: 0.35),
-        ])))
     }
 
     /// The sticker comes off: the painted hole goes with it and the real one shows.
@@ -82,8 +77,13 @@ extension BoardScene {
         guard state == .ready, let (next, home) = level.peel(play) else { return }
         play = next
         Badges.unlock(.stickerShock)
-        if finishedAt == nil, home { finishedAt = elapsed }
-        hintNode?.removeFromParent()
+        if home {
+            finishedAt = elapsed
+            state = .moving
+        } else {
+            scheduleRouteCheck()
+        }
+        clearHintArtwork()
         Sound.shared.play(.whoosh, volume: 0.8)
         Haptics.tap(.medium)
         if let curl = curlNode {
@@ -120,8 +120,9 @@ extension BoardScene {
         }
         play = next
         state = .moving
+        if home { finishedAt = elapsed }
         Badges.unlock(.origami)
-        hintNode?.removeFromParent()
+        clearHintArtwork()
         let keepBottom = next.fold == 1
         let mid = gridRect.midY
         let onFlap = { (cell: Cell) in keepBottom ? cell.r < self.level.rows / 2 : cell.r >= self.level.rows / 2 }
@@ -146,12 +147,17 @@ extension BoardScene {
         Haptics.tap(.medium)
         let over = SKAction.scaleY(to: -1, duration: 0.6)
         over.timingMode = .easeInEaseOut
+        // Bring the remaining half back under the thumb as the flap lands.
+        let shift = gridRect.height * (keepBottom ? 0.25 : -0.25)
+        let center = SKAction.moveTo(y: shift, duration: 0.6)
+        center.timingMode = .easeInEaseOut
+        boardLayer.run(center)
         flap.run(.sequence([over, .run { Haptics.tap(.rigid); Sound.shared.play(.knock, volume: 0.6) }])) { [weak self] in
             guard let self else { return }
-            self.state = .ready
             if home {
-                if self.finishedAt == nil { self.finishedAt = self.elapsed }
                 self.dropIntoHole()
+            } else {
+                self.state = .ready
             }
         }
     }
@@ -170,6 +176,7 @@ extension BoardScene {
     }
 
     private func turnBoard(to angle: CGFloat) {
+        clearHintArtwork()
         let scale: CGFloat
         let position: CGPoint
         if angle == 0 {
@@ -177,10 +184,9 @@ extension BoardScene {
             position = .zero
         } else {
             Badges.unlock(.bigPicture)
-            hintNode?.removeFromParent()
-            let room = CGSize(width: size.width - 24, height: size.height - safe.top - safe.bottom - 90)
+            let room = CGSize(width: size.width - 24, height: size.height - safe.top - safe.bottom - 110)
             scale = min(room.height / boardFrame.width, room.width / boardFrame.height)
-            let center = CGPoint(x: size.width / 2, y: safe.bottom + 10 + room.height / 2)
+            let center = CGPoint(x: size.width / 2, y: safe.bottom + 44 + room.height / 2)
             let c = CGPoint(x: boardFrame.midX * scale, y: boardFrame.midY * scale)
             let turned = CGPoint(x: c.x * cos(angle) - c.y * sin(angle), y: c.x * sin(angle) + c.y * cos(angle))
             position = CGPoint(x: center.x - turned.x, y: center.y - turned.y)
@@ -201,6 +207,8 @@ extension BoardScene {
     func flashShadow(_ spot: Cell) {
         guard let shade = shadowNodes[spot] as? SKShapeNode else { return }
         shade.fillColor = UIColor(hex: 0x3B342E, alpha: 0.38)
-        shade.run(.sequence([.wait(forDuration: 0.25), .run { shade.fillColor = UIColor(hex: 0x3B342E, alpha: 0.16) }]))
+        shade.run(.sequence([.wait(forDuration: 0.25), .run { [weak shade] in
+            shade?.fillColor = UIColor(hex: 0x3B342E, alpha: 0.16)
+        }]), withKey: "flash")
     }
 }

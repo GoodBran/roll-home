@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1140" height="284" viewBox="0 0 1140 284" role="img" aria-labelledby="night-label">
+  <title id="night-label">Roll Home — Night Shift lettering</title>
+  <defs>
+    <radialGradient id="peach" cx=".33" cy=".17" r=".85">
+      <stop stop-color="#ffe9c8"/>
+      <stop offset=".31" stop-color="#ffb095"/>
+      <stop offset=".58" stop-color="#ff6887"/>
+      <stop offset=".82" stop-color="#e43986"/>
+      <stop offset="1" stop-color="#a32481"/>
+    </radialGradient>
+    <linearGradient id="edgelight" x2=".3" y2="1">
+      <stop stop-color="#fffce9"/>
+      <stop offset=".48" stop-color="#ff9baf" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#ff90ff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ff99e6"/>
+    </linearGradient>
+    <linearGradient id="halo" gradientUnits="userSpaceOnUse" x1="52" y1="190" x2="463" y2="343">
+      <stop stop-color="#958bff"/>
+      <stop offset=".25" stop-color="#faf9ff"/>
+      <stop offset=".48" stop-color="#ffe3fc"/>
+      <stop offset=".8" stop-color="#bbabff"/>
+      <stop offset="1" stop-color="#6a63ee"/>
+    </linearGradient>
+    <clipPath id="sphere">
+      <circle cx="256" cy="245" r="160"/>
+    </clipPath>
+    <linearGradient id="night-inlay" x2="0" y2="1">
+      <stop stop-color="#aa94ff"/>
+      <stop offset=".45" stop-color="#7053d7"/>
+      <stop offset="1" stop-color="#49309b"/>
+    </linearGradient>
+    <g id="night-type" fill-rule="evenodd">
+      <path transform="translate(0 3) rotate(-5 63 64)" d="M0 131V23Q0 0 23 0H67C105 0 128 19 128 52Q128 84 98 97L122 122C142 145 107 168 88 147L54 106H44V131C44 161 0 161 0 131ZM44 71H65C91 71 92 36 65 36H44Z"/>
+      <path transform="translate(135 -3) rotate(2 61 94)" d="M0 97C0 61 26 38 61 38S122 61 122 97S96 155 61 155S0 132 0 97ZM42 97C42 130 80 130 80 97S42 63 42 97Z"/>
+      <path transform="translate(264 -11) rotate(-4 20 70)" d="M0 131V17C0-12 42-12 42 17V131C42 161 0 161 0 131Z"/>
+      <path transform="translate(320 -15) rotate(-2 20 70)" d="M0 131V17C0-12 42-12 42 17V131C42 161 0 161 0 131Z"/>
+      <path transform="translate(405 -19)" d="M0 131V20C0-9 44-9 44 20V56H89V20C89-9 133-9 133 20V131C133 161 89 161 89 131V95H44V131C44 161 0 161 0 131Z"/>
+      <path transform="translate(755 -7) rotate(4 94 92)" d="M0 133V59C0 34 34 31 40 53C56 32 91 32 103 55C128 24 187 33 187 82V133C187 161 145 161 145 133V89C145 65 115 66 115 89V133C115 161 73 161 73 133V89C73 65 42 66 42 89V133C42 161 0 161 0 133Z"/>
+      <path transform="translate(952 4) rotate(8 58 94)" d="M43 106C47 123 69 126 88 117C110 107 125 134 101 146Q85 155 61 155C23 155 0 132 0 97C0 62 25 38 60 38C91 38 117 60 117 90Q117 106 100 106ZM42 84H78C76 61 45 61 42 84Z"/>
+    </g>
+    <path id="north" d="M0-31C3-10 7-4 24 0C7 4 4 9 0 31C-4 9-7 4-24 0C-7-4-3-10 0-31Z"/>
+  </defs>
+  <g transform="translate(37 76)" stroke-linejoin="round">
+    <use xlink:href="#night-type" fill="#27195d" stroke="#27195d" stroke-width="18" transform="translate(0 8)"/>
+    <use xlink:href="#night-type" fill="#c2c1ff" stroke="#27195d" stroke-width="15"/>
+    <use xlink:href="#night-type" fill="url(#night-inlay)" transform="translate(0 5)" stroke="#5034ac" stroke-width="2"/>
+    <g fill="none" stroke="#f1e8ff" stroke-width="6" opacity=".72" stroke-linecap="round">
+      <path d="M8 42V33Q8 21 22 20L41 18M158 62Q166 51 184 49M270 22Q270 6 283 5M327 17Q327 3 339 2M414 15Q414-5 430-5M502 15Q502-5 518-5M774 55Q778 45 788 47M985 68Q997 56 1013 57"/>
+    </g>
+    <g fill="#ffcb41">
+      <use xlink:href="#north" transform="translate(173 -7) rotate(8) scale(.95)"/>
+      <use xlink:href="#north" transform="translate(897 -10) rotate(-5) scale(.93)"/>
+      <use xlink:href="#north" transform="translate(937 -33) scale(.43)"/>
+    </g>
+    <g transform="translate(648 74) scale(0.53750) translate(-256 -245)">
+      <!-- A portal winding behind and in front of the marble -->
+      <g transform="rotate(-23 256 268)" stroke-linecap="round" fill="none">
+        <ellipse cx="256" cy="276" rx="227" ry="81" stroke="#7165e8" stroke-width="31"/>
+        <ellipse cx="256" cy="268" rx="227" ry="81" stroke="url(#halo)" stroke-width="31"/>
+      </g>
+      <circle cx="256" cy="253" r="161" fill="#331965" opacity=".54"/>
+      <circle cx="256" cy="245" r="160" fill="url(#peach)"/>
+      <circle cx="256" cy="245" r="155" fill="none" stroke="url(#edgelight)" stroke-width="9"/>
+      <path fill="#fff" d="M147 169C148 150 190 116 214 118C230 119 228 133 213 140Q181 153 163 176C155 185 146 181 147 169Z"/>
+      <circle cx="137" cy="198" r="8" fill="#fff" opacity=".8"/>
+      <!-- A wink -->
+      <g transform="rotate(-16 256 244)">
+        <ellipse cx="181" cy="263" rx="23" ry="12" fill="#ff4e75"/>
+        <ellipse cx="331" cy="263" rx="23" ry="12" fill="#ff4e75"/>
+        <ellipse cx="194" cy="224" rx="19" ry="28" fill="#381b46"/>
+        <circle cx="189" cy="213" r="7" fill="#fff"/>
+        <circle cx="200" cy="235" r="3.3" fill="#ffb6e2"/>
+        <g fill="none" stroke="#381b46" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m341 208-42 19 40 11"/>
+          <path d="M231 252q20 28 51-4" stroke-width="11"/>
+        </g>
+      </g>
+      <g clip-path="url(#sphere)">
+        <path transform="rotate(-23 256 268)" d="M29 287a227 81 0 0 0 454 0" stroke="#781071" stroke-opacity=".34" stroke-width="31" fill="none"/>
+      </g>
+      <g transform="rotate(-23 256 268)" fill="none">
+        <path d="M29 276a227 81 0 0 0 454 0" stroke="#7165e8" stroke-width="31"/>
+        <path d="M29 268a227 81 0 0 0 454 0" stroke="url(#halo)" stroke-width="31"/>
+        <path d="M31 277C45 317 148 338 256 338c117 0 203-23 221-55" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".78"/>
+      </g>
+      <path fill="#fff9a1" d="M401 247Q406 279 434 283Q406 288 401 322Q396 288 367 283Q396 279 401 247Z"/>
+    </g>
+    <use xlink:href="#north" transform="translate(577 -11) rotate(-6) scale(.75)" fill="#ffcc3b"/>
+    <use xlink:href="#north" transform="translate(726 146) scale(.57)" fill="#ffcc3b"/>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1302" height="290" viewBox="0 0 1302 290" role="img" aria-labelledby="turn-label">
+  <title id="turn-label">Roll Home — Wrong Way lettering</title>
+  <defs>
+    <g id="turn-roll" fill-rule="evenodd">
+      <path class="letter r" transform="translate(0 0) rotate(-3 55 75)" d="M0 150V0H68Q123 0 123 52Q123 83 95 96L125 150H76L51 103H43V150ZM43 68H64Q80 68 80 50Q80 34 64 34H43Z"/>
+      <path class="letter first-l" transform="translate(293 -5) rotate(2 55 75)" d="M0 0H45V109H101V150H0Z"/>
+      <path class="letter last-l" transform="translate(406 0) rotate(-1 55 75)" d="M0 0H45V109H101V150H0Z"/>
+    </g>
+    <g id="turn-home" fill-rule="evenodd">
+      <path class="letter h" transform="translate(555 0) rotate(-2 55 75)" d="M0 0H44V53H83V0H127V150H83V94H44V150H0Z"/>
+      <path class="letter o" transform="translate(694 -5) rotate(2 55 75)" d="M0 75Q0-4 71-4Q142-4 142 75Q142 154 71 154Q0 154 0 75ZM46 75Q46 115 71 115Q96 115 96 75Q96 35 71 35Q46 35 46 75Z"/>
+      <path class="letter m" transform="translate(849 2) rotate(-2 79 75)" d="M0 150V0H46L79 62L112 0H157V150H114V76L86 126H71L43 76V150Z"/>
+      <path class="letter e" transform="translate(1020 -5) rotate(1.5 55 75)" d="M0 0H108V37H43V57H96V92H43V113H109V150H0Z"/>
+    </g>
+  </defs>
+  <g transform="translate(130 91) rotate(-2.4) skewX(-9)" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="#271a35" fill="#271a35" stroke-width="32">
+      <path class="letter r" d="M-62 53H5M-88 85H5M-51 117H5" fill="none" stroke-width="17"/>
+      <g transform="translate(1 11)">
+        <use xlink:href="#turn-roll"/>
+        <use xlink:href="#turn-home"/>
+      </g>
+      <use xlink:href="#turn-roll"/>
+      <use xlink:href="#turn-home"/>
+    </g>
+    <use xlink:href="#turn-roll" fill="#fffdf0" stroke="#fffdf0" stroke-width="6"/>
+    <use xlink:href="#turn-home" fill="#ffd23e" stroke="#ffd23e" stroke-width="6"/>
+    <g class="letter marble" transform="translate(207 74) skewX(9) rotate(-10) translate(-207 -74)">
+      <g transform="translate(207 74) scale(0.56209) translate(-234 -321)">
+        <circle cx="234" cy="326" r="143" fill="#271a35" stroke="#271a35" stroke-width="18"/>
+        <circle cx="234" cy="316" r="143" fill="#ff5138"/>
+        <path fill="#d41e3e" d="M94 291C117 437 323 463 376 314C383 397 318 461 230 461C139 458 77 389 94 291Z"/>
+        <path d="M122 297C132 238 176 205 219 200" stroke="#ff9673" fill="none" stroke-width="24"/>
+        <path d="M139 253Q156 224 195 213" stroke="#fff9e4" fill="none" stroke-width="20"/>
+        <circle cx="123" cy="283" r="8" fill="#fff9e4"/>
+        <circle cx="234" cy="316" r="143" fill="none" stroke="#271a35" stroke-width="16"/>
+        <g fill="#271a35">
+          <ellipse cx="230" cy="296" rx="14.5" ry="29"/>
+          <ellipse cx="316" cy="296" rx="14.5" ry="29"/>
+          <path d="M210 266Q219 241 245 247L248 255Q225 254 210 266ZM296 255Q303 237 329 250L332 260Q312 254 296 255Z"/>
+        </g>
+        <path d="M234 346Q286 355 328 333Q317 380 284 382Q254 385 234 346Z" fill="#fffdf2" stroke="#271a35" stroke-width="10"/>
+        <path d="m185 332-7 10m24-9-7 10m149-23-5 8" stroke="#a81535" stroke-width="7"/>
+      </g>
+    </g>
+    <path class="letter last-l" d="M486 41 507 12M487 67 525 52" fill="none" stroke="#271a35" stroke-width="13"/>
+  </g>
+</svg>

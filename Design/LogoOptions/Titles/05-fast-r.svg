@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1272" height="214" viewBox="0 0 1272 214" role="img" aria-labelledby="fast-label">
+  <title id="fast-label">Roll Home — Fast R lettering</title>
+  <g transform="translate(12 31)" fill="#0e3f46" fill-rule="evenodd">
+    <g transform="translate(0 -23) scale(.391)">
+      <!-- A single cut of the pen for the initial, with the counter left open. -->
+      <g transform="translate(6 0)">
+        <path fill="#0e3f46" fill-rule="evenodd" d="M81 389 139 116Q150 59 209 59H313C409 59 466 119 453 206Q441 289 359 319L403 378C443 437 352 482 318 433L242 331H214L199 401C182 479 65 465 81 389Z     M393 196a93 93 0 1 1-186 0 93 93 0 1 1 186 0Z"/>
+        <g fill="#ff513a">
+          <path d="M74 151h40l-6 28H68c-19 0-13-28 6-28ZM44 204h59l-6 28H38c-19 0-13-28 6-28ZM56 257h36l-6 28H50c-19 0-13-28 6-28Z"/>
+          <circle cx="300" cy="196" r="76"/>
+        </g>
+        <g transform="rotate(-10 300 196)">
+          <path d="M255 167Q265 151 281 149" fill="none" stroke="#fff2cf" stroke-width="13" stroke-linecap="round"/>
+          <g fill="#0e3f46">
+            <rect x="278" y="184" width="17" height="33" rx="8.5"/>
+            <rect x="326" y="184" width="17" height="33" rx="8.5"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(205 0) skewX(-12)">
+      <path d="M0 75C0 30 32-3 78-3S156 30 156 75S124 154 78 154S0 120 0 75ZM47 75C47 122 109 122 109 75S47 29 47 75Z"/>
+      <path transform="translate(165 0)" d="M0 127V20C0-9 45-9 45 20V109H88C116 109 116 151 88 151H23Q0 151 0 127Z"/>
+      <path transform="translate(282 0)" d="M0 127V20C0-9 45-9 45 20V109H88C116 109 116 151 88 151H23Q0 151 0 127Z"/>
+      <g fill="#ff513a">
+        <path transform="translate(437 0)" d="M0 131V20C0-9 44-9 44 20V56H89V20C89-9 133-9 133 20V131C133 161 89 161 89 131V95H44V131C44 161 0 161 0 131Z"/>
+        <path transform="translate(579 0)" d="M0 75C0 30 32-3 78-3S156 30 156 75S124 154 78 154S0 120 0 75ZM47 75C47 122 109 122 109 75S47 29 47 75Z"/>
+        <path transform="translate(745 0)" d="M0 131V26C0-5 34-13 51 14L79 58L107 14C124-13 158-5 158 26V131C158 161 114 161 114 131V80L95 109Q79 132 63 109L44 80V131C44 161 0 161 0 131Z"/>
+        <path transform="translate(915 0)" d="M0 127V23Q0 1 23 1H93C120 1 120 40 93 40H45V57H85C110 57 110 93 85 93H45V111H96C123 111 123 151 96 151H23Q0 151 0 127Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

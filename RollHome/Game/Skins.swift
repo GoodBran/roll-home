@@ -42,7 +42,7 @@ enum MarbleSkin: String, CaseIterable {
     /// Whether the eyes need light colours to show up.
     var darkBody: Bool { self == .bowling }
 
-    var unlocked: Bool { Badges.count >= badgesNeeded }
+    var unlocked: Bool { badgesNeeded == 0 || Badges.count >= badgesNeeded }
 
     static var current: MarbleSkin {
         get {
@@ -50,46 +50,6 @@ enum MarbleSkin: String, CaseIterable {
             return skin.unlocked ? skin : .classic
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "skin.marble") }
-    }
-
-    /// Markings drawn on the ball, under the eyes.
-    func decorate(_ body: SKNode, radius r: CGFloat) {
-        func dot(_ x: CGFloat, _ y: CGFloat, _ size: CGFloat, _ color: UIColor) {
-            let spot = SKShapeNode(circleOfRadius: r * size)
-            spot.fillColor = color
-            spot.strokeColor = .clear
-            spot.position = CGPoint(x: r * x, y: r * y)
-            body.addChild(spot)
-        }
-        switch self {
-        case .classic:
-            break
-        case .golf:
-            for (x, y) in [(-0.55, 0.05), (0.55, 0.05), (-0.3, -0.45), (0.3, -0.45), (0, -0.7), (-0.7, -0.35), (0.7, -0.35), (0, 0.62), (0.45, 0.5)] {
-                dot(x, y, 0.07, UIColor(hex: 0xDAD3C6))
-            }
-        case .moon:
-            dot(-0.45, -0.35, 0.2, UIColor(hex: 0xB9B3A8))
-            dot(0.5, -0.4, 0.13, UIColor(hex: 0xB9B3A8))
-            dot(0.4, 0.5, 0.1, UIColor(hex: 0xB9B3A8))
-        case .beach:
-            let band = SKShapeNode(rectOf: CGSize(width: r * 2, height: r * 0.42))
-            band.fillColor = UIColor(hex: 0xFFF4E2)
-            band.strokeColor = .clear
-            band.zRotation = -0.5
-            let crop = SKCropNode()
-            let mask = SKShapeNode(circleOfRadius: r * 0.98)
-            mask.fillColor = .white
-            crop.maskNode = mask
-            crop.addChild(band)
-            body.addChild(crop)
-        case .bowling:
-            dot(0.35, 0.55, 0.1, UIColor(hex: 0x161B28))
-            dot(0.6, 0.3, 0.1, UIColor(hex: 0x161B28))
-            dot(0.62, -0.05, 0.1, UIColor(hex: 0x161B28))
-        case .gold:
-            dot(0.45, -0.5, 0.06, UIColor.white.withAlphaComponent(0.8))
-        }
     }
 }
 
@@ -167,7 +127,7 @@ enum BoardTheme: String, CaseIterable {
         }
     }
 
-    var unlocked: Bool { Badges.count >= badgesNeeded }
+    var unlocked: Bool { badgesNeeded == 0 || Badges.count >= badgesNeeded }
 
     static var current: BoardTheme {
         get {

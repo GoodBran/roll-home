@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="fast-title">
+  <title id="fast-title">Roll Home — Fast R</title>
+  <path fill="#fff2cf" d="M0 0H512V512H0Z"/>
+  <!-- A single cut of the pen for the initial, with the counter left open. -->
+  <g transform="translate(6 0)">
+    <path fill="#0e3f46" fill-rule="evenodd" d="M81 389 139 116Q150 59 209 59H313C409 59 466 119 453 206Q441 289 359 319L403 378C443 437 352 482 318 433L242 331H214L199 401C182 479 65 465 81 389Z     M393 196a93 93 0 1 1-186 0 93 93 0 1 1 186 0Z"/>
+    <g fill="#ff513a">
+      <path d="M74 151h40l-6 28H68c-19 0-13-28 6-28ZM44 204h59l-6 28H38c-19 0-13-28 6-28ZM56 257h36l-6 28H50c-19 0-13-28 6-28Z"/>
+      <circle cx="300" cy="196" r="76"/>
+    </g>
+    <g transform="rotate(-10 300 196)">
+      <path d="M255 167Q265 151 281 149" fill="none" stroke="#fff2cf" stroke-width="13" stroke-linecap="round"/>
+      <g fill="#0e3f46">
+        <rect x="278" y="184" width="17" height="33" rx="8.5"/>
+        <rect x="326" y="184" width="17" height="33" rx="8.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

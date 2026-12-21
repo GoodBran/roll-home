@@ -4,7 +4,8 @@
     python3 tools/level_lab.py check                # solve every level in levels.json, print par
     python3 tools/level_lab.py gen TWIST W H PAR [--seed N] [--count K]
 
-The rules here must match Level.swift exactly.
+The board rules match Levels.swift. Paths show movement on the board, before mapping
+to finger gestures. Swift checks the control rules and phone interaction stages.
 
 Board characters:
     .  floor            #  block            o  marble start      H  hole (the first hole spot)
@@ -63,7 +64,7 @@ class Board:
         self.W, self.H = len(rows[0]), len(rows)
         self.solid, self.ghost, self.pillow, self.arrows = set(), set(), set(), {}
         self.void = set()
-        self.twin, self.decoy = None, None
+        self.twin, self.decoy, self.trap = None, None, None
         holes = {}
         for r, line in enumerate(rows):
             for c, ch in enumerate(line):
@@ -80,6 +81,8 @@ class Board:
                     self.arrows[p] = ARROWS[ch]
                 elif ch == "o":
                     self.start = p
+                elif ch == "X":
+                    self.trap = p
                 elif ch == "O":
                     self.twin = p
                 elif ch == "h":
@@ -91,7 +94,7 @@ class Board:
         self.holes = [holes[k] for k in sorted(holes)]
 
     def initial(self):
-        return State(self.start, self.twin if self.twist == "twins" else None, 0,
+        return State(self.start, self.twin if self.twist in ("twins", "jealous") else None, 0,
                      (1, 2, 3) if self.twist == "dice" else None, 0, False)
 
     def mirror(self, p):
@@ -120,6 +123,20 @@ class Board:
     def move(self, st, d):
         """One swipe: (new state, home) or None if the marble can't move."""
         cur, die, hole = st.marble, st.die, self.hole(st)
+        if self.twist == "jealous" and st.twin is not None:
+            copy = st.twin
+            dc, dr = DIRS[d]
+            while True:
+                nxt = (copy[0] + dc, copy[1] + dr)
+                if nxt in self.solid or not self.bounds(nxt, st):
+                    break
+                if nxt == self.trap:
+                    copy = None
+                    break
+                copy = nxt
+            st = st._replace(twin=copy)
+            if copy is not None:
+                hole = None
         moved, bounced, seen = False, False, set()
         while (cur, d) not in seen:
             seen.add((cur, d))
@@ -136,7 +153,7 @@ class Board:
                     break
                 bounced, d = True, OPP[d]
                 continue
-            if self.has(self.solid, n, st) or n == st.twin:
+            if self.has(self.solid, n, st) or (self.twist == "twins" and n == st.twin):
                 break
             cur, moved = n, True
             if die:
@@ -431,9 +448,21 @@ def main():
         if lv["twist"] in FREE:
             print(f"{i:2d} {lv['twist']:9s} (free physics)")
             continue
-        s = Board(lv["rows"], lv["twist"]).solve()
-        par = swipes(s) if s else "UNSOLVABLE"
-        print(f"{i:2d} {lv['twist']:9s} {len(lv['rows'][0])}x{len(lv['rows'])} par {par} {s or ''}")
+        board_rule = "jealous" if lv.get("trick") == "jealous" else lv["twist"]
+        s = Board(lv["rows"], board_rule).solve()
+        if not s:
+            raise SystemExit(f"Level {i} is unsolvable")
+        par = swipes(s) + (1 if lv["twist"] == "lag" else 0)
+        name = lv.get("trick", lv["twist"])
+        if "control" in lv:
+            name = lv["control"] if name == "none" else name + "/" + lv["control"]
+        if lv.get("trick") == "deja":
+            s = "".join(OPP[key] for key in reversed(s)) + " (default trace)"
+        if lv.get("trick") == "rewind":
+            par += 3
+        if lv.get("trick") in {"deja", "stage", "sticker"}:
+            par = "timed"
+        print(f"{i:2d} {name:21s} {len(lv['rows'][0])}x{len(lv['rows'])} par {par} {s}")
 
 
 if __name__ == "__main__":

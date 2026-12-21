@@ -1,15 +1,14 @@
 import SpriteKit
 
-/// The five places the levels happen in, nine levels each. Every chapter has its own
-/// board, blocks, floor and hole, and its own backdrop behind the board.
+/// Each chapter has its own tray, pieces and backdrop.
 enum Chapter: Int, CaseIterable {
-    case kitchen, garden, desk, bath, night
+    case kitchen, garden, desk, bath, night, trust
 
-    static let levelsPerChapter = 9
+    private static let originalChapterSize = 9
 
     /// The chapter a level (0-based) belongs to.
     static func of(index: Int) -> Chapter {
-        Chapter(rawValue: min(max(index, 0) / levelsPerChapter, allCases.count - 1)) ?? .kitchen
+        Chapter(rawValue: min(max(index, 0) / originalChapterSize, allCases.count - 1)) ?? .kitchen
     }
 
     /// The chapter on screen. Under the "Chapters" board theme the board takes its colours.
@@ -22,6 +21,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return "Desk"
         case .bath: return "Bath"
         case .night: return "Night Sky"
+        case .trust: return "Trust Issues"
         }
     }
 
@@ -33,13 +33,17 @@ enum Chapter: Int, CaseIterable {
         case .desk: return "pencil"
         case .bath: return "drop.fill"
         case .night: return "moon.stars.fill"
+        case .trust: return "theatermasks.fill"
         }
     }
 
     /// Level indices (0-based) in this chapter.
-    var indices: Range<Int> { rawValue * Chapter.levelsPerChapter..<(rawValue + 1) * Chapter.levelsPerChapter }
+    var indices: Range<Int> {
+        let start = rawValue * Chapter.originalChapterSize
+        return start..<(start + (self == .trust ? Trick.allCases.count : Chapter.originalChapterSize))
+    }
 
-    var isDark: Bool { self == .night }
+    var isDark: Bool { self == .night || self == .trust }
 
     // Board: a tiled counter, a lawn, a sheet of paper, bathroom tiles, the night sky.
     var board: UIColor {
@@ -49,6 +53,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xFBF8F0)
         case .bath: return UIColor(hex: 0xD9EEF0)
         case .night: return UIColor(hex: 0x343A5C)
+        case .trust: return UIColor(hex: 0x483764)
         }
     }
 
@@ -59,6 +64,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xD6CBB4)
         case .bath: return UIColor(hex: 0xA8CCD1)
         case .night: return UIColor(hex: 0x1F2338)
+        case .trust: return UIColor(hex: 0x271938)
         }
     }
 
@@ -70,6 +76,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xF2A7A1)
         case .bath: return UIColor(hex: 0xF6DDE8)
         case .night: return UIColor(hex: 0x7076A8)
+        case .trust: return UIColor(hex: 0xAC92DE)
         }
     }
 
@@ -80,6 +87,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xCF7F7A)
         case .bath: return UIColor(hex: 0xD9B6C8)
         case .night: return UIColor(hex: 0x4D5283)
+        case .trust: return UIColor(hex: 0x7658A5)
         }
     }
 
@@ -90,6 +98,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xD3C8B5)
         case .bath: return UIColor(hex: 0xB7C5CA)
         case .night: return UIColor(hex: 0x7A80B9)
+        case .trust: return UIColor(hex: 0xF5B577)
         }
     }
 
@@ -101,6 +110,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xB3CBE6)
         case .bath: return UIColor(hex: 0xBCDCE1)
         case .night: return UIColor(hex: 0x8A91C4)
+        case .trust: return UIColor(hex: 0x745892)
         }
     }
 
@@ -112,6 +122,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xE9D7BB)
         case .bath: return UIColor(hex: 0xF0F7F8)
         case .night: return UIColor(hex: 0x2B304B)
+        case .trust: return UIColor(hex: 0x352048)
         }
     }
 
@@ -122,6 +133,7 @@ enum Chapter: Int, CaseIterable {
         case .desk: return UIColor(hex: 0xD8BF9A)
         case .bath: return UIColor(hex: 0xDCEAED)
         case .night: return UIColor(hex: 0x181B2C)
+        case .trust: return UIColor(hex: 0x1B112F)
         }
     }
 
@@ -140,7 +152,7 @@ func chapterBackdrop(_ chapter: Chapter, size: CGSize) -> SKNode {
     let sprite = SKSpriteNode(texture: SKTexture(image: image), size: size)
     sprite.anchorPoint = .zero
     sprite.zPosition = -100
-    if chapter == .night {
+    if chapter.isDark {
         // A few stars in the sky behind the board.
         var seed = UInt64(7)
         func next() -> CGFloat {

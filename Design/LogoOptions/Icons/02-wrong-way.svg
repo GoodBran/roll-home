@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="turn-title">
+  <title id="turn-title">Roll Home — Wrong Way</title>
+  <defs>
+    <linearGradient id="butter" x1=".3" y1="0" x2=".53" y2="1">
+      <stop stop-color="#ffeb76"/>
+      <stop offset=".53" stop-color="#ffcf3d"/>
+      <stop offset="1" stop-color="#ff9f25"/>
+    </linearGradient>
+    <pattern id="print" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="3.8" fill="#ff9731"/>
+      <circle cx="21" cy="21" r="3.8" fill="#ff9731"/>
+    </pattern>
+    <path id="switchback" d="M214 83V50Q214 27 195 37L61 109Q34 124 56 144L185 244Q204 259 206 235L209 173Q209 164 219 164H288C450 164 439 347 270 347L246 415C525 427 541 83 292 83Z"/>
+  </defs>
+  <path fill="url(#butter)" d="M0 0H512V512H0Z"/>
+  <path fill="url(#print)" opacity=".68" d="M0 262V0H175Q123 200 0 262ZM512 222V512H176Q380 421 512 222Z"/>
+  <!-- The arrow goes left. The marble emphatically does not. -->
+  <g stroke="#261a36" stroke-linejoin="round" stroke-width="16">
+    <use xlink:href="#switchback" fill="#261a36" transform="translate(1 10)"/>
+    <use xlink:href="#switchback" fill="#fffdf2"/>
+  </g>
+  <g transform="translate(-10 8) rotate(-12 230 323)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Speed strokes on the same axis as the face -->
+    <path d="M58 244H167M46 316H141M68 389H159" stroke="#271a35" stroke-width="24"/>
+    <path d="M71 280h53M48 353h89" stroke="#fff9d8" stroke-width="12"/>
+    <circle cx="234" cy="326" r="143" fill="#271a35" stroke="#271a35" stroke-width="18"/>
+    <circle cx="234" cy="316" r="143" fill="#ff5138"/>
+    <path fill="#d41e3e" d="M94 291C117 437 323 463 376 314C383 397 318 461 230 461C139 458 77 389 94 291Z"/>
+    <path d="M122 297C132 238 176 205 219 200" stroke="#ff9673" fill="none" stroke-width="24"/>
+    <path d="M139 253Q156 224 195 213" stroke="#fff9e4" fill="none" stroke-width="20"/>
+    <circle cx="123" cy="283" r="8" fill="#fff9e4"/>
+    <circle cx="234" cy="316" r="143" fill="none" stroke="#271a35" stroke-width="16"/>
+    <g fill="#271a35">
+      <ellipse cx="230" cy="296" rx="14.5" ry="29"/>
+      <ellipse cx="316" cy="296" rx="14.5" ry="29"/>
+      <path d="M210 266Q219 241 245 247L248 255Q225 254 210 266ZM296 255Q303 237 329 250L332 260Q312 254 296 255Z"/>
+    </g>
+    <path d="M234 346Q286 355 328 333Q317 380 284 382Q254 385 234 346Z" fill="#fffdf2" stroke="#271a35" stroke-width="10"/>
+    <path d="m185 332-7 10m24-9-7 10m149-23-5 8" stroke="#a81535" stroke-width="7"/>
+  </g>
+  <g fill="none" stroke="#271a35" stroke-linecap="round" stroke-width="13">
+    <path d="m417 95 21-30M446 118l30-12M386 77l4-25"/>
+  </g>
+</svg>

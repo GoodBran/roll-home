@@ -20,12 +20,16 @@
 		36CA50220F3768FC35FE60F9 /* star.wav in Resources */ = {isa = PBXBuildFile; fileRef = DAA8B1FDE2FEA1974A9A7B68 /* star.wav */; };
 		3BFC95107F251503D1611978 /* SimulatorDebugPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3325C5A049FC2FD3186B7806 /* SimulatorDebugPanel.swift */; };
 		41179209FA5E911E3A19B0F1 /* Skins.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD918F069C013F7B6A609E3B /* Skins.swift */; };
+		44AB12408C743C6443D68972 /* StarClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 660D73173181E464483C50B8 /* StarClock.swift */; };
 		452E1ECD43F0EE32D18627B1 /* MarbleNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAD5347390EAE9BE228CDAB /* MarbleNode.swift */; };
+		46FF8C2541A2CB8B49A4C2E3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D2232EBD6AE2F4E301658916 /* PrivacyInfo.xcprivacy */; };
+		49DA090D66919CC99E135137 /* BoardScene+TrustGestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5F9A50FAF8D5F88DB9802C1 /* BoardScene+TrustGestures.swift */; };
 		4CBD59ADC25233A8F7BCC3B8 /* RollHomeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033B88B1530A240D8BB259A1 /* RollHomeApp.swift */; };
 		57FC402AC03B2E9D6E0EEB1B /* win.wav in Resources */ = {isa = PBXBuildFile; fileRef = 0E2FFE574384317AD5820500 /* win.wav */; };
 		6706DAF8F591DF3A6838838B /* boing.wav in Resources */ = {isa = PBXBuildFile; fileRef = AB6A371C8CE587B127A17925 /* boing.wav */; };
 		6C6E1C6F39BE89AFF3BF3706 /* BoardScene+Twists.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDA9381C0975FF0C808DC697 /* BoardScene+Twists.swift */; };
 		7CB876D658B1C7A48DCFFA9E /* levels.json in Resources */ = {isa = PBXBuildFile; fileRef = 22ADA96698F1346FAA28C052 /* levels.json */; };
+		8161F31D754B5A933D159AFA /* BoardScene+Trust.swift in Sources */ = {isa = PBXBuildFile; fileRef = 612CD85CC818EF530CCC7671 /* BoardScene+Trust.swift */; };
 		83980EE514B86B4FE7E47738 /* Pieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC64DF1854E669E7FA702F6 /* Pieces.swift */; };
 		8568CC106FEB27F4A88560CA /* BoardScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF520F66521C23F5E83805F6 /* BoardScene.swift */; };
 		88404A44492D9D0EF2E57E6D /* eep.wav in Resources */ = {isa = PBXBuildFile; fileRef = 106ADC8533D3755A59172CAF /* eep.wav */; };
@@ -36,12 +40,16 @@
 		C10184F62FA76D783DD8CC4B /* BoardScene+Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008648019BCE070ED06208ED /* BoardScene+Look.swift */; };
 		C26B333D81DEB72EA680CD62 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DEE127F19DC8DFACA109468 /* RootView.swift */; };
 		DB0F953B4904D356D6A693BA /* Levels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5335C7089D96CB0A5F997FC2 /* Levels.swift */; };
+		DE12422E0FD02BFACDF78179 /* BoardScene+Hints.swift in Sources */ = {isa = PBXBuildFile; fileRef = F58CCAA97998E6035827CE13 /* BoardScene+Hints.swift */; };
 		E54867098057EE44225A04C4 /* music.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C680F74277ED911CC4C6C206 /* music.m4a */; };
+		E92F1DB14288BBC52477BE09 /* Hints.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C70744A33DCD7100664527 /* Hints.swift */; };
+		EB24592D1949C9B49FC01F8B /* RollMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7E5953F222592E9EEAA5E14 /* RollMotion.swift */; };
 		EB6D1F12D19C4A8844E6324B /* Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60B298B8E50EA8A2B8D5861E /* Badges.swift */; };
 		EE62258C74364E92682E81ED /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = E933791280BD3B38047341DA /* Style.swift */; };
 		F3846B3B27144B72352CB590 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462491A43B8FE7111BB0326B /* Sound.swift */; };
 		F466E02610D9B8BCE6DEEBBB /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = D8568FE4B4E76572C6D706DF /* tap.wav */; };
 		F8CF1EB27E390A4DCA633772 /* Chapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EE433803297930886F67FA /* Chapters.swift */; };
+		FD6C7D81F48AC5B6509FC0ED /* CompleteOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793EF470800A2782993B7194 /* CompleteOverlay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -62,23 +70,32 @@
 		5B4109761A144251996D0AD1 /* InputHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputHub.swift; sourceTree = "<group>"; };
 		5FAD5347390EAE9BE228CDAB /* MarbleNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarbleNode.swift; sourceTree = "<group>"; };
 		60B298B8E50EA8A2B8D5861E /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
+		612CD85CC818EF530CCC7671 /* BoardScene+Trust.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Trust.swift"; sourceTree = "<group>"; };
 		6303CBD4DA1D672487894308 /* RollHome.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RollHome.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		660D73173181E464483C50B8 /* StarClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarClock.swift; sourceTree = "<group>"; };
+		793EF470800A2782993B7194 /* CompleteOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompleteOverlay.swift; sourceTree = "<group>"; };
 		80B9290C8B46B206FB7CE8B8 /* squish.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = squish.wav; sourceTree = "<group>"; };
 		876416AB2A4CCA194A7B0D6B /* BoardScene+Gadgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Gadgets.swift"; sourceTree = "<group>"; };
+		9B64FBCAB55F8D8F0DD0C5F0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9D6EB239C813B2FD0FF5F95D /* LevelSelectScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelSelectScene.swift; sourceTree = "<group>"; };
 		9F399E3F26CDC50DCEED27B1 /* HomeScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScene.swift; sourceTree = "<group>"; };
 		AAC64DF1854E669E7FA702F6 /* Pieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pieces.swift; sourceTree = "<group>"; };
 		AB0458841F005E5B986FF2E7 /* GameDirector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDirector.swift; sourceTree = "<group>"; };
 		AB6A371C8CE587B127A17925 /* boing.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = boing.wav; sourceTree = "<group>"; };
 		AD918F069C013F7B6A609E3B /* Skins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skins.swift; sourceTree = "<group>"; };
+		B5F9A50FAF8D5F88DB9802C1 /* BoardScene+TrustGestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+TrustGestures.swift"; sourceTree = "<group>"; };
+		B7C70744A33DCD7100664527 /* Hints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hints.swift; sourceTree = "<group>"; };
 		C1DB444721C4947905D147F3 /* BadgesScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgesScene.swift; sourceTree = "<group>"; };
 		C680F74277ED911CC4C6C206 /* music.m4a */ = {isa = PBXFileReference; path = music.m4a; sourceTree = "<group>"; };
+		C7E5953F222592E9EEAA5E14 /* RollMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollMotion.swift; sourceTree = "<group>"; };
+		D2232EBD6AE2F4E301658916 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D8568FE4B4E76572C6D706DF /* tap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tap.wav; sourceTree = "<group>"; };
 		DAA8B1FDE2FEA1974A9A7B68 /* star.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = star.wav; sourceTree = "<group>"; };
 		DC3AA656DA900B58810B91D4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DF520F66521C23F5E83805F6 /* BoardScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardScene.swift; sourceTree = "<group>"; };
 		DFC0816D21D81A7A5D7E84B5 /* roll.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = roll.wav; sourceTree = "<group>"; };
 		E933791280BD3B38047341DA /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		F58CCAA97998E6035827CE13 /* BoardScene+Hints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Hints.swift"; sourceTree = "<group>"; };
 		F5EE433803297930886F67FA /* Chapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapters.swift; sourceTree = "<group>"; };
 		FDA9381C0975FF0C808DC697 /* BoardScene+Twists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Twists.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -91,16 +108,23 @@
 				C1DB444721C4947905D147F3 /* BadgesScene.swift */,
 				DF520F66521C23F5E83805F6 /* BoardScene.swift */,
 				876416AB2A4CCA194A7B0D6B /* BoardScene+Gadgets.swift */,
+				F58CCAA97998E6035827CE13 /* BoardScene+Hints.swift */,
 				008648019BCE070ED06208ED /* BoardScene+Look.swift */,
+				612CD85CC818EF530CCC7671 /* BoardScene+Trust.swift */,
+				B5F9A50FAF8D5F88DB9802C1 /* BoardScene+TrustGestures.swift */,
 				FDA9381C0975FF0C808DC697 /* BoardScene+Twists.swift */,
 				F5EE433803297930886F67FA /* Chapters.swift */,
+				793EF470800A2782993B7194 /* CompleteOverlay.swift */,
 				AB0458841F005E5B986FF2E7 /* GameDirector.swift */,
+				B7C70744A33DCD7100664527 /* Hints.swift */,
 				9F399E3F26CDC50DCEED27B1 /* HomeScene.swift */,
 				5335C7089D96CB0A5F997FC2 /* Levels.swift */,
 				9D6EB239C813B2FD0FF5F95D /* LevelSelectScene.swift */,
 				5FAD5347390EAE9BE228CDAB /* MarbleNode.swift */,
 				AAC64DF1854E669E7FA702F6 /* Pieces.swift */,
+				C7E5953F222592E9EEAA5E14 /* RollMotion.swift */,
 				AD918F069C013F7B6A609E3B /* Skins.swift */,
+				660D73173181E464483C50B8 /* StarClock.swift */,
 				E933791280BD3B38047341DA /* Style.swift */,
 			);
 			path = Game;
@@ -149,6 +173,7 @@
 			children = (
 				DC3AA656DA900B58810B91D4 /* Assets.xcassets */,
 				22ADA96698F1346FAA28C052 /* levels.json */,
+				D2232EBD6AE2F4E301658916 /* PrivacyInfo.xcprivacy */,
 				4133277254EB4E1235500636 /* Audio */,
 			);
 			path = Resources;
@@ -173,6 +198,7 @@
 		8EDEEC0CA3B0A3347DDBF663 /* RollHome */ = {
 			isa = PBXGroup;
 			children = (
+				9B64FBCAB55F8D8F0DD0C5F0 /* Info.plist */,
 				7090705DA791BB73D752F531 /* App */,
 				8B770409CFF017A129D48FC6 /* Audio */,
 				1AACF333998966B54AF18AA8 /* Game */,
@@ -251,6 +277,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				18D0015D5DA9A18046BED508 /* Assets.xcassets in Resources */,
+				46FF8C2541A2CB8B49A4C2E3 /* PrivacyInfo.xcprivacy in Resources */,
 				6706DAF8F591DF3A6838838B /* boing.wav in Resources */,
 				88404A44492D9D0EF2E57E6D /* eep.wav in Resources */,
 				9AC65C429EF368463A61CD6E /* knock.wav in Resources */,
@@ -278,11 +305,16 @@
 				EB6D1F12D19C4A8844E6324B /* Badges.swift in Sources */,
 				B65C1F8473400470D483B471 /* BadgesScene.swift in Sources */,
 				1DEDCDCCAEA1910F92E58E80 /* BoardScene+Gadgets.swift in Sources */,
+				DE12422E0FD02BFACDF78179 /* BoardScene+Hints.swift in Sources */,
 				C10184F62FA76D783DD8CC4B /* BoardScene+Look.swift in Sources */,
+				8161F31D754B5A933D159AFA /* BoardScene+Trust.swift in Sources */,
+				49DA090D66919CC99E135137 /* BoardScene+TrustGestures.swift in Sources */,
 				6C6E1C6F39BE89AFF3BF3706 /* BoardScene+Twists.swift in Sources */,
 				8568CC106FEB27F4A88560CA /* BoardScene.swift in Sources */,
 				F8CF1EB27E390A4DCA633772 /* Chapters.swift in Sources */,
+				FD6C7D81F48AC5B6509FC0ED /* CompleteOverlay.swift in Sources */,
 				36ADFAA30C6371B74E08775D /* GameDirector.swift in Sources */,
+				E92F1DB14288BBC52477BE09 /* Hints.swift in Sources */,
 				12B5CF04A798CB9FBD09E34D /* HomeScene.swift in Sources */,
 				99C4A2C603177245FD379B01 /* InputHub.swift in Sources */,
 				17ECAD1AAA698658A6044D16 /* LevelSelectScene.swift in Sources */,
@@ -290,10 +322,12 @@
 				452E1ECD43F0EE32D18627B1 /* MarbleNode.swift in Sources */,
 				83980EE514B86B4FE7E47738 /* Pieces.swift in Sources */,
 				4CBD59ADC25233A8F7BCC3B8 /* RollHomeApp.swift in Sources */,
+				EB24592D1949C9B49FC01F8B /* RollMotion.swift in Sources */,
 				C26B333D81DEB72EA680CD62 /* RootView.swift in Sources */,
 				3BFC95107F251503D1611978 /* SimulatorDebugPanel.swift in Sources */,
 				41179209FA5E911E3A19B0F1 /* Skins.swift in Sources */,
 				F3846B3B27144B72352CB590 /* Sound.swift in Sources */,
+				44AB12408C743C6443D68972 /* StarClock.swift in Sources */,
 				EE62258C74364E92682E81ED /* Style.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -307,10 +341,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 35YN8YDCG3;
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RollHome/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Roll Home";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Some levels react to sound around you. Nothing is recorded or saved.";
@@ -456,10 +491,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 35YN8YDCG3;
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RollHome/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Roll Home";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Some levels react to sound around you. Nothing is recorded or saved.";

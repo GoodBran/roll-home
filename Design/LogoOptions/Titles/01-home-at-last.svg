@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1040" height="220" viewBox="0 0 1040 220" role="img" aria-labelledby="home-label">
+  <title id="home-label">Roll Home — Home at Last lettering</title>
+  <defs>
+    <radialGradient id="coral" cx=".32" cy=".19" r=".84">
+      <stop stop-color="#ffc194"/>
+      <stop offset=".31" stop-color="#ff8363"/>
+      <stop offset=".72" stop-color="#f54740"/>
+      <stop offset=".94" stop-color="#cb2536"/>
+      <stop offset="1" stop-color="#a61a35"/>
+    </radialGradient>
+    <linearGradient id="glass" x1=".45" y1="0" x2=".55" y2=".76">
+      <stop stop-color="#fff9cd" stop-opacity=".85"/>
+      <stop offset=".53" stop-color="#ffc3a2" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ffcfb3" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pupils" x2="0" y2="1">
+      <stop stop-color="#26172f"/>
+      <stop offset="1" stop-color="#51202b"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(21 36)" fill-rule="evenodd">
+    <!-- Rounded, hand-lettered Roll -->
+    <g fill="#115457">
+      <path d="M0 131V23Q0 0 23 0H67C105 0 128 19 128 52Q128 84 98 97L122 122C142 145 107 168 88 147L54 106H44V131C44 161 0 161 0 131ZM44 71H65C91 71 92 36 65 36H44Z"/>
+      <path transform="translate(266 0)" d="M0 131V17C0-12 42-12 42 17V131C42 161 0 161 0 131Z"/>
+      <path transform="translate(321 0)" d="M0 131V17C0-12 42-12 42 17V131C42 161 0 161 0 131Z"/>
+    </g>
+    <g transform="translate(196 95) scale(0.44485) translate(-256 -312)">
+      <circle cx="256" cy="316" r="135" fill="#891634"/>
+      <circle cx="256" cy="310" r="136" fill="url(#coral)"/>
+      <circle cx="256" cy="310" r="132" fill="none" stroke="url(#glass)" stroke-width="7"/>
+      <path d="M147 379c45 64 159 81 221-3-39 84-174 96-221 3Z" fill="#ff856e" opacity=".58"/>
+      <g fill="#fffefa">
+        <ellipse cx="198" cy="222" rx="35" ry="14" transform="rotate(-31 198 222)"/>
+        <ellipse cx="154" cy="263" rx="7" ry="10" transform="rotate(28 154 263)" opacity=".86"/>
+      </g>
+      <g transform="rotate(-6 256 310)">
+        <g fill="#ffaaa0" opacity=".79">
+          <ellipse cx="175" cy="343" rx="20" ry="12"/>
+          <ellipse cx="337" cy="343" rx="20" ry="12"/>
+        </g>
+        <g fill="url(#pupils)">
+          <ellipse cx="202" cy="309" rx="16.5" ry="24.5"/>
+          <ellipse cx="310" cy="309" rx="16.5" ry="24.5"/>
+        </g>
+        <g fill="#fff">
+          <circle cx="197" cy="299" r="5.8"/>
+          <circle cx="305" cy="299" r="5.8"/>
+        </g>
+        <path d="M235 331c8 16 34 16 42 0" stroke="#4c1c2b" stroke-width="10" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>
+    <g fill="#ec493e">
+      <path transform="translate(411 0)" d="M0 131V20C0-9 44-9 44 20V56H89V20C89-9 133-9 133 20V131C133 161 89 161 89 131V95H44V131C44 161 0 161 0 131Z"/>
+      <path transform="translate(553 0)" d="M0 97C0 61 26 38 61 38S122 61 122 97S96 155 61 155S0 132 0 97ZM42 97C42 130 80 130 80 97S42 63 42 97Z"/>
+      <path transform="translate(684 0)" d="M0 133V59C0 34 34 31 40 53C56 32 91 32 103 55C128 24 187 33 187 82V133C187 161 145 161 145 133V89C145 65 115 66 115 89V133C115 161 73 161 73 133V89C73 65 42 66 42 89V133C42 161 0 161 0 133Z"/>
+      <path transform="translate(879 0)" d="M43 106C47 123 69 126 88 117C110 107 125 134 101 146Q85 155 61 155C23 155 0 132 0 97C0 62 25 38 60 38C91 38 117 60 117 90Q117 106 100 106ZM42 84H78C76 61 45 61 42 84Z"/>
+    </g>
+    <path d="M568 24 609-8Q614-12 619-8L660 24M643 7V-11" stroke="#ec493e" stroke-width="17" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

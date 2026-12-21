@@ -13,11 +13,12 @@ final class GameDirector {
 
     var currentScene: SKScene? { view?.scene }
 
-    /// The first unlocked level without stars, or the last one unlocked.
+    /// After the ending, Play goes to the first missing star.
     var nextLevelIndex: Int {
         let open = min(Progress.unlocked, levels.count)
-        let fresh = (1...max(open, 1)).first { Progress.stars(for: $0) == 0 } ?? open
-        return max(fresh - 1, 0)
+        let available = 0..<open
+        if let fresh = available.first(where: { Progress.stars(for: $0 + 1) == 0 }) { return fresh }
+        return available.first { Progress.stars(for: $0 + 1) < 3 } ?? 0
     }
 
     func start(in view: SKView) {
@@ -40,10 +41,14 @@ final class GameDirector {
             showLevelSelect()
             return
         }
+        if levels[i].trick == .missing, !Progress.foundMissing {
+            showLevelSelect(focus: i)
+            return
+        }
         if i != index { restartsInARow = 0 }
         index = i
         // The music plays a touch slow and flat on twist levels.
-        Sound.shared.setUneasy(levels[i].twist != .none)
+        Sound.shared.setUneasy(!levels[i].isPlain)
         present(BoardScene(level: levels[i], index: i), transition: transition)
     }
 
@@ -57,6 +62,11 @@ final class GameDirector {
         play(index: index, transition: .crossFade(withDuration: 0.25))
     }
 
+    func replay() {
+        restartsInARow = 0
+        play(index: index, transition: .crossFade(withDuration: 0.2))
+    }
+
     func showHome(animated: Bool = true) {
         Sound.shared.setUneasy(false)
         present(HomeScene(), transition: animated ? .push(with: .right, duration: 0.3) : nil)
@@ -67,10 +77,13 @@ final class GameDirector {
         present(BadgesScene(), transition: .push(with: .left, duration: 0.3))
     }
 
-    func showLevelSelect(animated: Bool = true) {
+    func showLevelSelect(animated: Bool = true, focus: Int? = nil) {
         Sound.shared.setUneasy(false)
         let fromHome = view?.scene is HomeScene
-        present(LevelSelectScene(), transition: animated ? .push(with: fromHome ? .left : .right, duration: 0.3) : nil)
+        restartsInARow = 0
+        let map = LevelSelectScene()
+        map.focusIndex = focus ?? (view?.scene as? BoardScene)?.index
+        present(map, transition: animated ? .push(with: fromHome ? .left : .right, duration: 0.3) : nil)
     }
 
     private func present(_ scene: SKScene, transition: SKTransition?) {
@@ -78,7 +91,7 @@ final class GameDirector {
         scene.size = view.bounds.size
         scene.scaleMode = .resizeFill
         if let transition {
-            view.presentScene(scene, transition: transition)
+            view.presentScene(scene, transition: UIAccessibility.isReduceMotionEnabled ? .crossFade(withDuration: 0.15) : transition)
         } else {
             view.presentScene(scene)
         }

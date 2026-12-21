@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="board-title">
+  <title id="board-title">Roll Home — Shortcut</title>
+  <defs>
+    <linearGradient id="ocean" x2=".18" y2="1">
+      <stop stop-color="#72e6fc"/>
+      <stop offset=".5" stop-color="#35bcf7"/>
+      <stop offset="1" stop-color="#3085eb"/>
+    </linearGradient>
+    <linearGradient id="sugar" x1=".3" y1="0" x2=".57" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#e0f6ff"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".4" y2="1">
+      <stop stop-color="#d2f7ff"/>
+      <stop offset="1" stop-color="#8bceff"/>
+    </linearGradient>
+    <linearGradient id="sink" x2="0" y2="1">
+      <stop stop-color="#111b45"/>
+      <stop offset="1" stop-color="#263980"/>
+    </linearGradient>
+    <radialGradient id="red" cx=".35" cy=".22" r=".81">
+      <stop stop-color="#ffab77"/>
+      <stop offset=".41" stop-color="#ff6350"/>
+      <stop offset=".79" stop-color="#f53339"/>
+      <stop offset="1" stop-color="#b41138"/>
+    </radialGradient>
+    <radialGradient id="bounce">
+      <stop stop-color="#0b468e" stop-opacity=".69"/>
+      <stop offset=".78" stop-color="#0c60cd" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#0c60cd" stop-opacity="0"/>
+    </radialGradient>
+    <path id="walls" d="M-125 279H175Q214 279 214 318V509Q214 546 176 546H112Q77 546 77 511V447Q77 414 44 414H-125ZM258-110H644V16H293Q258 16 258-20ZM473 149Q473 112 510 112H643V642H473Z"/>
+  </defs>
+  <path fill="url(#ocean)" d="M0 0H512V512H0Z"/>
+  <g transform="rotate(-9 256 256)">
+    <!-- Shallow lines in the tray -->
+    <path fill="none" stroke="#107cd3" opacity=".26" stroke-width="4" d="M-120 53H650M-120 253H650M-120 453H650M48-100V650M248-100V650M448-100V650"/>
+    <use xlink:href="#walls" fill="#2569cb" opacity=".56" transform="translate(6 34)"/>
+    <use xlink:href="#walls" fill="#8dcaff" transform="translate(0 23)"/>
+    <use xlink:href="#walls" fill="url(#sugar)" stroke="#fff" stroke-width="6"/>
+    <!-- Recessed goal -->
+    <g transform="translate(348 353)">
+      <circle cy="7" r="95" fill="#186ac3"/>
+      <circle r="95" fill="url(#rim)"/>
+      <circle r="78" fill="#0b214a"/>
+      <circle cy="7" r="70" fill="url(#sink)"/>
+      <path d="M-62 57A85 85 0 0 0 60 60" fill="none" stroke="#e3ffff" opacity=".76" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path d="M296 153h5q47 0 47 47v33" stroke="#0975c8" stroke-width="22" stroke-linecap="round" stroke-dasharray="4 32" fill="none" opacity=".4" transform="translate(0 5)"/>
+    <path d="M296 153h5q47 0 47 47v33" stroke="#fffdf2" stroke-width="22" stroke-linecap="round" stroke-dasharray="4 32" fill="none"/>
+    <!-- Red marble over the first cell -->
+    <g transform="translate(27 14) scale(.94)">
+      <ellipse cx="154" cy="198" rx="126" ry="103" fill="url(#bounce)"/>
+      <circle cx="148" cy="145" r="118" fill="#b51337"/>
+      <circle cx="148" cy="139" r="118" fill="url(#red)"/>
+      <path d="M48 94A110 110 0 0 1 235 71" fill="none" stroke="#ffd59c" stroke-width="7" opacity=".67" stroke-linecap="round"/>
+      <path d="M57 206C86 235 151 257 215 219C181 261 87 259 57 206Z" fill="#ff8786" opacity=".67"/>
+      <g fill="#fff">
+        <ellipse cx="107" cy="63" rx="32" ry="14" transform="rotate(-20 107 63)"/>
+        <circle cx="65" cy="95" r="8"/>
+      </g>
+      <g transform="rotate(20 170 152)">
+        <ellipse cx="133" cy="158" rx="14" ry="22" fill="#391c36"/>
+        <ellipse cx="214" cy="158" rx="14" ry="22" fill="#391c36"/>
+        <circle cx="129" cy="149" r="5" fill="#fff"/>
+        <circle cx="210" cy="149" r="5" fill="#fff"/>
+        <ellipse cx="175" cy="184" rx="10" ry="13" fill="#631937"/>
+      </g>
+    </g>
+    <g transform="translate(127 353)" fill="#b0dcf6">
+      <rect x="-26" y="-13" width="14" height="14" rx="4" transform="rotate(-20)"/>
+      <rect x="4" y="-27" width="13" height="13" rx="3" transform="rotate(29)"/>
+      <rect x="1" y="7" width="16" height="16" rx="4" transform="rotate(34)"/>
+    </g>
+  </g>
+  <path fill="#fff475" transform="translate(8 18)" d="M332 31Q335 61 362 65Q335 69 332 99Q329 69 302 65Q329 61 332 31Z"/>
+</svg>

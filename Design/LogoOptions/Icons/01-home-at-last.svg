@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="home-title">
+  <title id="home-title">Roll Home — Home at Last</title>
+  <defs>
+    <linearGradient id="lagoon" x2=".18" y2="1">
+      <stop stop-color="#74ecd5"/>
+      <stop offset=".51" stop-color="#29c7b5"/>
+      <stop offset="1" stop-color="#07939a"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#fffef0"/>
+      <stop offset=".55" stop-color="#fff7d9"/>
+      <stop offset="1" stop-color="#ffd7a0"/>
+    </linearGradient>
+    <linearGradient id="awning" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#fffdf1"/>
+      <stop offset="1" stop-color="#fff2cf"/>
+    </linearGradient>
+    <linearGradient id="hall" x2="0" y2="1">
+      <stop stop-color="#0c3448"/>
+      <stop offset=".57" stop-color="#225869"/>
+      <stop offset="1" stop-color="#308478"/>
+    </linearGradient>
+    <radialGradient id="ground">
+      <stop stop-color="#003a47" stop-opacity=".72"/>
+      <stop offset=".7" stop-color="#00535d" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#00535d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coral" cx=".32" cy=".19" r=".84">
+      <stop stop-color="#ffc194"/>
+      <stop offset=".31" stop-color="#ff8363"/>
+      <stop offset=".72" stop-color="#f54740"/>
+      <stop offset=".94" stop-color="#cb2536"/>
+      <stop offset="1" stop-color="#a61a35"/>
+    </radialGradient>
+    <linearGradient id="glass" x1=".45" y1="0" x2=".55" y2=".76">
+      <stop stop-color="#fff9cd" stop-opacity=".85"/>
+      <stop offset=".53" stop-color="#ffc3a2" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ffcfb3" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pupils" x2="0" y2="1">
+      <stop stop-color="#26172f"/>
+      <stop offset="1" stop-color="#51202b"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#lagoon)" d="M0 0H512V512H0Z"/>
+  <ellipse cx="257" cy="419" rx="230" ry="57" fill="url(#ground)"/>
+  <!-- Warm plaster, inset doorway, overhanging roof -->
+  <rect x="332" y="90" width="67" height="119" rx="16" fill="#0e928f"/>
+  <rect x="332" y="81" width="67" height="119" rx="16" fill="#ffe2ae"/>
+  <rect x="332" y="81" width="67" height="28" rx="13" fill="#fff9df"/>
+  <path fill="#006d78" opacity=".48" d="M68 231 256 81l188 150v157q0 38-38 38H106q-38 0-38-38Z"/>
+  <path fill="#e8965b" d="M68 225 256 75l188 150v157q0 31-31 31H99q-31 0-31-31Z"/>
+  <path fill="url(#wall)" d="M68 215 256 65l188 150v157q0 28-28 28H96q-28 0-28-28Z"/>
+  <path fill="#fff8d9" d="M109 409V285a147 147 0 0 1 294 0v115Z"/>
+  <path fill="url(#hall)" d="M115 413V290a141 141 0 0 1 282 0v125Z"/>
+  <path d="M60 225 237 83q19-16 38 0l177 142" fill="none" stroke="#b55720" stroke-opacity=".23" stroke-width="55" stroke-linecap="round"/>
+  <path d="M60 216 237 74q19-16 38 0l177 142" fill="none" stroke="#fff" stroke-width="54" stroke-linecap="round"/>
+  <path d="M60 220 237 78q19-16 38 0l177 142" fill="none" stroke="url(#awning)" stroke-width="54" stroke-linecap="round"/>
+  <!-- Contact shadow and ball -->
+  <ellipse cx="257" cy="435" rx="167" ry="38" fill="url(#ground)"/>
+  <circle cx="256" cy="316" r="135" fill="#891634"/>
+  <circle cx="256" cy="310" r="136" fill="url(#coral)"/>
+  <circle cx="256" cy="310" r="132" fill="none" stroke="url(#glass)" stroke-width="7"/>
+  <path d="M147 379c45 64 159 81 221-3-39 84-174 96-221 3Z" fill="#ff856e" opacity=".58"/>
+  <g fill="#fffefa">
+    <ellipse cx="198" cy="222" rx="35" ry="14" transform="rotate(-31 198 222)"/>
+    <ellipse cx="154" cy="263" rx="7" ry="10" transform="rotate(28 154 263)" opacity=".86"/>
+  </g>
+  <g transform="rotate(-6 256 310)">
+    <g fill="#ffaaa0" opacity=".79">
+      <ellipse cx="175" cy="343" rx="20" ry="12"/>
+      <ellipse cx="337" cy="343" rx="20" ry="12"/>
+    </g>
+    <g fill="url(#pupils)">
+      <ellipse cx="202" cy="309" rx="16.5" ry="24.5"/>
+      <ellipse cx="310" cy="309" rx="16.5" ry="24.5"/>
+    </g>
+    <g fill="#fff">
+      <circle cx="197" cy="299" r="5.8"/>
+      <circle cx="305" cy="299" r="5.8"/>
+    </g>
+    <path d="M235 331c8 16 34 16 42 0" stroke="#4c1c2b" stroke-width="10" stroke-linecap="round" fill="none"/>
+  </g>
+  <path fill="#fff8ad" transform="translate(-8 -4)" d="M105 78Q109 105 131 108Q109 111 105 138Q101 111 79 108Q101 105 105 78Z"/>
+  <path fill="#fffde9" transform="translate(14 -14)" d="M455 298Q458 316 474 319Q458 322 455 340Q452 322 436 319Q452 316 455 298Z"/>
+</svg>
