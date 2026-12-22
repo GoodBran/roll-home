@@ -136,9 +136,6 @@ final class HomeScene: SKScene {
             ]), withKey: "entrance")
         }
 
-        let tagline = TextNode("A calm little marble puzzle", size: 16, weight: .semibold, color: Palette.faintText)
-        tagline.position = CGPoint(x: size.width / 2, y: y - step - 14)
-        addChild(tagline)
         if !reduceMotion {
             for (i, letter) in title.enumerated() {
                 let wave = SKAction.sequence([
@@ -147,10 +144,8 @@ final class HomeScene: SKScene {
                 ])
                 letter.run(.sequence([.wait(forDuration: 4.5 + 0.05 * Double(i)), .repeatForever(wave)]))
             }
-            tagline.alpha = 0
-            tagline.run(.sequence([.wait(forDuration: 0.8), .fadeIn(withDuration: 0.4)]))
         }
-        return tagline.position.y - 12
+        return y - step
     }
 
     private func buildDemo(center: CGPoint, availableHeight: CGFloat) {

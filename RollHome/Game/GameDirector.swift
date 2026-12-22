@@ -6,7 +6,11 @@ final class GameDirector {
     static let shared = GameDirector()
 
     var safeInsets: UIEdgeInsets = .zero
-    let levels = Level.loadAll()
+    let levels: [Level] = {
+        let levels = Level.loadAll()
+        Progress.begin(levels)
+        return levels
+    }()
     private weak var view: SKView?
     private(set) var index = 0
     private var restartsInARow = 0
@@ -15,10 +19,8 @@ final class GameDirector {
 
     /// After the ending, Play goes to the first missing star.
     var nextLevelIndex: Int {
-        let open = min(Progress.unlocked, levels.count)
-        let available = 0..<open
-        if let fresh = available.first(where: { Progress.stars(for: $0 + 1) == 0 }) { return fresh }
-        return available.first { Progress.stars(for: $0 + 1) < 3 } ?? 0
+        if let fresh = levels.indices.first(where: { Progress.stars(for: $0 + 1) == 0 }) { return fresh }
+        return levels.indices.first { Progress.stars(for: $0 + 1) < 3 } ?? 0
     }
 
     func start(in view: SKView) {
@@ -31,6 +33,17 @@ final class GameDirector {
         if levels.indices.contains(jump - 1) {
             play(index: jump - 1)
             return
+        }
+        // Or straight onto a menu: "-screen badges", or "-screen levels -chapter 3".
+        switch UserDefaults.standard.string(forKey: "screen") {
+        case "levels":
+            let chapter = UserDefaults.standard.integer(forKey: "chapter")
+            showLevelSelect(animated: false, focus: chapter > 0 ? (chapter - 1) * Chapter.size : nil)
+            return
+        case "badges":
+            present(BadgesScene(), transition: nil)
+            return
+        default: break
         }
         #endif
         showHome(animated: false)
@@ -52,9 +65,17 @@ final class GameDirector {
         present(BoardScene(level: levels[i], index: i), transition: transition)
     }
 
+    /// On to the next level, or back to the first unfinished one after a replay further along.
     func next() {
+        play(index: Progress.isOpen(index + 2) ? index + 1 : nextLevelIndex)
+    }
+
+    #if DEBUG
+    /// The simulator's Skip button ignores locks.
+    func skip() {
         play(index: index + 1)
     }
+    #endif
 
     func restart() {
         restartsInARow += 1

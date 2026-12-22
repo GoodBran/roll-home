@@ -8,7 +8,7 @@ struct RootView: View {
                 .ignoresSafeArea()
                 // A swipe that starts near the bottom edge goes to the game first, not to the home gesture.
                 .defersSystemGestures(on: .bottom)
-            #if targetEnvironment(simulator)
+            #if DEBUG && targetEnvironment(simulator)
             if !UserDefaults.standard.bool(forKey: "hideSensors") {
                 SimulatorDebugPanel()
                     .padding(.bottom, 6)

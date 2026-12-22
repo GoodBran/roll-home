@@ -12,7 +12,6 @@ final class TrustPlay {
     var original = CGPoint.zero
     var last = CGPoint.zero
     var travel: CGFloat = 0
-    var lastTap = -1.0
     var firstFinger: UITouch?
     var spread: CGFloat = 0
     var turn: CGFloat = 0
@@ -50,7 +49,7 @@ extension BoardScene {
             if let text = childNode(withName: "levelTitle") as? TextNode {
                 text.string = "Level"
                 text.position.x -= 17
-                let number = TextNode("51", size: 22, weight: .heavy, color: Palette.star)
+                let number = TextNode("\(index + 1)", size: 22, weight: .heavy, color: Palette.star)
                 number.position = CGPoint(x: text.position.x + 49, y: text.position.y)
                 number.zPosition = 80
                 addChild(number)
@@ -102,7 +101,7 @@ extension BoardScene {
             }]), withKey: "falseLesson")
         case .title:
             trust.titleO = HomeScene.finaleTitle(in: self, top: size.height - safe.top - 43)
-            let button = makeButton("Play  ·  Level 65", width: 242)
+            let button = makeButton("Play  ·  Level \(index + 1)", width: 242)
             button.name = "titlePlay"
             button.position = CGPoint(x: size.width/2, y: safe.bottom + 97)
             addChild(button)
@@ -110,7 +109,7 @@ extension BoardScene {
             label.name = "titleLevels"
             label.position = CGPoint(x: size.width/2, y: safe.bottom + 50)
             addChild(label)
-        case .victory, .erase, .flatten, .restart, .shrink: break
+        case .victory, .erase, .shrink: break
         }
         buildGates(trick)
     }
@@ -131,9 +130,7 @@ extension BoardScene {
     }
 
     private func buildGates(_ trick: Trick) {
-        let removed = trick == .restart ? UserDefaults.standard.integer(forKey: "trust.removed") : 0
-        for (i, spot) in level.gates.enumerated() {
-            if trick == .restart, i < removed { continue }
+        for spot in level.gates {
             let size = CGSize(width: cell * 0.94, height: cell * 0.94)
             let wall = SKShapeNode(rectOf: size, cornerRadius: cell * 0.17)
             wall.position = point(spot)
@@ -147,29 +144,27 @@ extension BoardScene {
                 wall.strokeColor = chapter.holeRim
                 if trick == .deja {
                     wall.fillColor = Palette.star
-                    wall.addChild(TextNode("51", size: 17, weight: .heavy))
+                    // The number that fell into the gap one level ago.
+                    wall.addChild(TextNode("\(index)", size: 17, weight: .heavy))
                 }
-            case .flatten, .shrink:
+            case .shrink:
                 wall.zPosition = 24
                 let gap = SKShapeNode(rectOf: CGSize(width: cell*0.83, height: cell*0.25), cornerRadius: cell*0.08)
                 gap.fillColor = chapter.backBottom
                 gap.strokeColor = .clear
-                gap.position.y = trick == .flatten ? -cell*0.18 : 0
                 wall.addChild(gap)
             case .erase:
                 wall.addChild(symbolSprite("scribble", size: cell*0.47, color: Palette.blockEdge))
-            case .restart:
-                wall.addChild(symbolSprite("arrow.counterclockwise", size: cell*0.36, color: Palette.blockEdge))
             default: break
             }
             boardLayer.addChild(wall)
             trust.gates.append(wall)
         }
-        if trick == .restart { trust.opened = trust.gates.isEmpty }
     }
 
     private func fakeLoading() {
-        let veil = SKShapeNode(rect: boardFrame, cornerRadius: 23)
+        // Tall enough to hide the lip of the tray.
+        let veil = SKShapeNode(rect: CGRect(x: boardFrame.minX, y: boardFrame.minY - 7, width: boardFrame.width, height: boardFrame.height + 7), cornerRadius: 24)
         veil.fillColor = chapter.backBottom
         veil.strokeColor = .clear
         veil.zPosition = 15
@@ -247,17 +242,6 @@ extension BoardScene {
         Haptics.tap(.rigid)
     }
 
-    func trustRestart() -> Bool {
-        guard level.trick == .restart, !trust.gates.isEmpty else { return false }
-        let wall = trust.gates.removeFirst()
-        UserDefaults.standard.set(level.gates.count - trust.gates.count, forKey: "trust.removed")
-        wall.run(.sequence([.scale(to: 0.05, duration: 0.2), .removeFromParent()]))
-        signal(at: wall.position)
-        Haptics.tap(.medium)
-        if trust.gates.isEmpty { openTrust() }
-        return true
-    }
-
     /// The ordinary slide engine still owns walls, collisions, scoring and motion.
     func trustHandlesSwipe(_ trick: Trick, _ direction: Direction) -> Bool {
         if trust.carrying { squish(); return true }
@@ -279,14 +263,8 @@ extension BoardScene {
                 if done { self?.dropIntoHole() } else { self?.state = .ready }
             }
             return true
-        case .quake, .bridge, .erase, .restart, .lock, .eclipse, .shrink, .loading:
+        case .quake, .bridge, .erase, .lock, .eclipse, .shrink, .loading:
             if !trust.opened { squish(); return true }
-        case .flatten:
-            if !trust.opened, let roll = level.move(play, direction), roll.route.contains(where: level.gates.contains) {
-                squish()
-                signal(at: point(level.gates[0]))
-                return true
-            }
         case .rewind:
             if !trust.opened, moves >= 3 { squish(); return true }
         default: break
@@ -314,10 +292,6 @@ extension BoardScene {
     }
 
     func trustDidRoll(_ trick: Trick) {
-        if trick == .flatten, trust.opened {
-            trust.opened = false
-            marble.run(.scale(to: 1, duration: 0.12), withKey: "flat")
-        }
         if trick == .rewind, !trust.opened {
             let next = moves == 3 ? 0 : moves+1
             holeNode.run(.move(to: point(level.holes[next]), duration: 0.16))

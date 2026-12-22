@@ -126,8 +126,6 @@ extension Trick {
         case .erase: return ("Is all that ink permanent?", "How would you clean a smudge?")
         case .rewind: return ("A clock has a centre.", "What if its hand went the other way?")
         case .lock: return ("A safe has a favourite rhythm.", "Listen for a click before turning back.")
-        case .flatten: return ("A very low ceiling.", "Two knocks might do it.")
-        case .restart: return ("Have you counted the walls?", "Count again after a fresh start.")
         case .eclipse: return ("The sky needs an eclipse.", "What if two moons overlapped?")
         case .sticker: return ("The rim is curling.", "Which end of the trip is loose?")
         case .loading: return ("That dot has eyes.", "Try catching it on the way past.")

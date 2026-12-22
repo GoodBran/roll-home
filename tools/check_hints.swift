@@ -5,7 +5,7 @@ import Foundation
 struct HintCheck {
     static func main() {
         let levels = Level.loadAll(from: URL(fileURLWithPath: "RollHome/Resources/levels.json"))
-        precondition(levels.count == 65)
+        precondition(levels.count == 63)
         var seen = Set<Twist>()
         var repeats = 0
         for level in levels {
@@ -41,7 +41,7 @@ struct HintCheck {
             precondition(HintPlan(level: level).offer(at: 600) == .first)
         }
         let twistCount = levels.filter { !$0.isPlain }.count
-        precondition(twistCount == 63 && repeats == 10)
+        precondition(twistCount == 60 && repeats == 7)
         print("Passed \(twistCount) twist levels with \(repeats) returning clue pairs and \(levels.count - twistCount) plain boards.")
     }
 }

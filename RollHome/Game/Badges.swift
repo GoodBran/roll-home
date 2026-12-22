@@ -144,58 +144,6 @@ enum Badge: String, CaseIterable {
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .curious: return "eye.fill"
-        case .firstRoll: return "circle.fill"
-        case .somethingsOff: return "questionmark"
-        case .tiltAWhirl: return "iphone"
-        case .shakeItOff: return "iphone.radiowaves.left.and.right"
-        case .hotAir: return "wind"
-        case .peekaboo: return "hand.raised.fill"
-        case .cameraShy: return "camera.fill"
-        case .patience: return "hourglass"
-        case .outOfSight: return "eye.slash.fill"
-        case .upsideDowner: return "arrow.up.arrow.down"
-        case .bellyUp: return "moon.zzz.fill"
-        case .powerNap: return "bolt.fill"
-        case .ruleBreaker: return "arrow.counterclockwise"
-        case .babySteps: return "shoeprints.fill"
-        case .liarLiar: return "theatermasks.fill"
-        case .lightsOut: return "lightbulb.slash.fill"
-        case .aroundTheWorld: return "globe.americas.fill"
-        case .catchMe: return "hare.fill"
-        case .doubleTrouble: return "circle.grid.2x1.fill"
-        case .roleReversal: return "arrow.left.arrow.right"
-        case .rollASix: return "die.face.6.fill"
-        case .shadowBoxer: return "square.on.square.dashed"
-        case .contrarian: return "arrow.uturn.left"
-        case .pillowFight: return "bed.double.fill"
-        case .stickerShock: return "doc.on.doc.fill"
-        case .bigPicture: return "rectangle.landscape.rotate"
-        case .origami: return "rectangle.split.1x2.fill"
-        case .mixedSignals: return "arrow.triangle.swap"
-        case .halfwayHome: return "flag.fill"
-        case .homeSweetHome: return "house.fill"
-        case .perfectionist: return "star.fill"
-        case .speedrun: return "stopwatch.fill"
-        case .lightningFingers: return "bolt.horizontal.fill"
-        case .stubborn: return "hand.point.up.left.fill"
-        case .wrongWay: return "exclamationmark.triangle.fill"
-        case .neverGiveUp: return "arrow.clockwise"
-        case .poke: return "hand.tap.fill"
-        case .nightOwl: return "moon.stars.fill"
-        }
-    }
-
-    var color: UIColor {
-        let colors: [UIColor] = [
-            Palette.marble, Palette.accent, Palette.star, UIColor(hex: 0x7FA7D6),
-            UIColor(hex: 0xB28BD3), UIColor(hex: 0x6DB38A), UIColor(hex: 0xE58FA8),
-        ]
-        return colors[(Badge.allCases.firstIndex(of: self) ?? 0) % colors.count]
-    }
-
     /// The badge for seeing through each twist.
     static func forTwist(_ twist: Twist) -> Badge? {
         switch twist {
@@ -259,25 +207,43 @@ enum Badges {
         return value
     }
 
+    /// How far along a counted badge is.
+    static func progress(_ badge: Badge) -> (done: Int, goal: Int)? {
+        let levels = GameDirector.shared.levels
+        func count(_ stars: Int, where matches: (Level) -> Bool = { _ in true }) -> Int {
+            levels.indices.filter { matches(levels[$0]) && Progress.stars(for: $0 + 1) >= stars }.count
+        }
+        switch badge {
+        case .mixedSignals:
+            let twists: Set<Twist> = [.flip, .mirror, .reverse, .turn, .spin, .lag]
+            func lies(_ level: Level) -> Bool { twists.contains(level.twist) || level.control != .swipe }
+            return (count(1, where: lies), levels.filter(lies).count)
+        case .halfwayHome: return (count(1), (levels.count + 1) / 2)
+        case .homeSweetHome: return (count(1), levels.count)
+        case .perfectionist: return (count(3), 10)
+        case .speedrun: return (count(3), levels.count)
+        default: return nil
+        }
+    }
+
+    /// Where a twist's badge is first earned.
+    static func levelIndex(_ badge: Badge) -> Int? {
+        GameDirector.shared.levels.firstIndex { Badge.forTwist($0.twist) == badge }
+    }
+
+    static func state(_ badge: Badge) -> BadgeState {
+        has(badge) ? .earned : .locked(progress: progress(badge).map { Double($0.done) / Double($0.goal) })
+    }
+
     /// Called once a level is finished and its stars are saved.
     static func levelFinished(_ level: Level, number: Int, playTime: TimeInterval) {
-        let levels = GameDirector.shared.levels
         unlock(.firstRoll)
         if !level.isPlain { unlock(.somethingsOff) }
         if let badge = Badge.forTwist(level.twist) { unlock(badge) }
 
-        let lying: Set<Twist> = [.flip, .mirror, .reverse, .turn, .spin, .lag]
-        let lyingDone = levels.indices.filter {
-            lying.contains(levels[$0].twist) || levels[$0].control != .swipe
-        }.allSatisfy { Progress.stars(for: $0 + 1) > 0 }
-        if lyingDone { unlock(.mixedSignals) }
-
-        let finished = levels.indices.filter { Progress.stars(for: $0 + 1) > 0 }.count
-        if finished * 2 >= levels.count { unlock(.halfwayHome) }
-        if finished >= levels.count { unlock(.homeSweetHome) }
-        let perfect = levels.indices.filter { Progress.stars(for: $0 + 1) == 3 }.count
-        if perfect >= 10 { unlock(.perfectionist) }
-        if perfect >= levels.count { unlock(.speedrun) }
+        for badge in Badge.allCases {
+            if let progress = progress(badge), progress.done >= progress.goal { unlock(badge) }
+        }
         if playTime < level.goldTime / 2 { unlock(.lightningFingers) }
         let hour = Calendar.current.component(.hour, from: Date())
         if hour < 4 { unlock(.nightOwl) }
@@ -334,7 +300,7 @@ enum Toast {
         let words: (caption: String, title: String)
         switch item {
         case .badge(let badge):
-            medal = medalNode(badge, radius: 22, unlocked: true)
+            medal = badgeNode(badge, radius: 23, state: .earned)
             words = ("BADGE UNLOCKED", badge.title)
         case .skin(let skin):
             medal = MarbleNode(radius: 20, skin: skin)
@@ -362,36 +328,14 @@ enum Toast {
         drop.timingMode = .easeOut
         let lift = SKAction.moveTo(y: offscreen, duration: 0.3)
         lift.timingMode = .easeIn
-        medal.run(.sequence([.wait(forDuration: 0.3), .rotate(byAngle: .pi * 2, duration: 0.5)]))
+        if !UIAccessibility.isReduceMotionEnabled {
+            medal.run(.sequence([.wait(forDuration: 0.4), .scale(to: 1.25, duration: 0.12), .scale(to: 0.94, duration: 0.1), .scale(to: 1, duration: 0.1)]))
+        }
         toast.run(.sequence([drop, .wait(forDuration: 2.2), lift, .removeFromParent()]))
         // A scene can disappear during this animation. Its actions then stop,
         // so the lifetime of the unlock queue cannot depend on an action finishing.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.9) { next() }
     }
-}
-
-/// A round medal: a coloured disc with a lip and a white symbol, or a grey "?" while locked.
-func medalNode(_ badge: Badge, radius: CGFloat, unlocked: Bool) -> SKNode {
-    let node = SKNode()
-    let color = unlocked ? badge.color : UIColor(hex: 0xE2DACD)
-    let lip = SKShapeNode(circleOfRadius: radius)
-    lip.fillColor = unlocked ? badge.color.withBrightness(0.8) : UIColor(hex: 0xD3C9BA)
-    lip.strokeColor = .clear
-    lip.position = CGPoint(x: 0, y: -radius * 0.1)
-    node.addChild(lip)
-    let face = SKShapeNode(circleOfRadius: radius)
-    face.fillColor = color
-    face.strokeColor = .clear
-    node.addChild(face)
-    let ring = SKShapeNode(circleOfRadius: radius * 0.8)
-    ring.fillColor = .clear
-    ring.strokeColor = UIColor.white.withAlphaComponent(unlocked ? 0.45 : 0.6)
-    ring.lineWidth = max(1.5, radius * 0.06)
-    node.addChild(ring)
-    let icon = symbolSprite(unlocked ? badge.symbol : "questionmark", size: radius * 0.72,
-                            color: unlocked ? .white : Palette.faintText.withAlphaComponent(0.7))
-    node.addChild(icon)
-    return node
 }
 
 /// A little board in a theme's colours, with one block on it.

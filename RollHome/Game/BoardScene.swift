@@ -751,7 +751,7 @@ final class BoardScene: SKScene {
         } else if let restart = restartButton, restart.hit(point, slop: 18) {
             pressPulse(restart)
             Sound.shared.play(.tap)
-            if trustRestart() || twistHandledRestart() { return }
+            if twistHandledRestart() { return }
             GameDirector.shared.restart()
         } else if level.control == .tap, boardFrame.contains(point) {
             let dx = point.x - gridRect.midX, dy = point.y - gridRect.midY

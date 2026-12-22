@@ -308,6 +308,15 @@ struct BoardArt {
                 crater.position = CGPoint(x: square.minX + size * (0.22 + random(k + 2) * 0.56), y: square.minY + size * (0.16 + random(k + 4) * 0.42))
                 node.addChild(crater)
             }
+        case .backstage:
+            // Velvet folds.
+            for k in 0..<3 {
+                let fold = SKShapeNode(rectOf: CGSize(width: size * 0.07, height: size * 0.5), cornerRadius: size * 0.035)
+                fold.fillColor = Palette.blockEdge.withAlphaComponent(0.55)
+                fold.strokeColor = .clear
+                fold.position = CGPoint(x: square.minX + size * (0.24 + 0.26 * CGFloat(k)), y: square.minY + size * 0.36)
+                node.addChild(fold)
+            }
         }
     }
 
@@ -359,6 +368,21 @@ struct BoardArt {
             star.fillColor = color
             star.position = CGPoint(x: rect.midX, y: rect.midY)
             return star
+        case .backstage:
+            // Floorboards, with a joint here and there.
+            let planks = CGMutablePath()
+            for y in [rect.minY, rect.midY] {
+                planks.move(to: CGPoint(x: rect.minX, y: y))
+                planks.addLine(to: CGPoint(x: rect.maxX, y: y))
+            }
+            let joint = rect.minX + rect.width * (0.2 + jitter(spot, 3) * 0.6)
+            let base = jitter(spot, 4) < 0.5 ? rect.minY : rect.midY
+            planks.move(to: CGPoint(x: joint, y: base))
+            planks.addLine(to: CGPoint(x: joint, y: base + rect.height / 2))
+            let node = SKShapeNode(path: planks)
+            node.strokeColor = color
+            node.lineWidth = 1.2
+            return node
         }
     }
 
@@ -441,7 +465,7 @@ struct BoardArt {
             node.lineCap = .round
             node.run(.repeatForever(.rotate(byAngle: -.pi * 2, duration: 6)))
             return node
-        case .desk:
+        case .desk, .backstage:
             return nil
         }
     }

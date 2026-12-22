@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Roll Home's level rules in Python: a solver to check levels and a generator to make them.
 
-    python3 tools/level_lab.py check                # solve every level in levels.json, print par
+    python3 tools/level_lab.py check                # solve and rate every level, and check they get harder
     python3 tools/level_lab.py gen TWIST W H PAR [--seed N] [--count K]
 
 The board rules match Levels.swift. Paths show movement on the board, before mapping
@@ -28,9 +28,17 @@ Rules by twist:
     peel     the real hole is under a sticker; peeling (free) uncovers it
 Everything else slides until the next cell is a block, a wall or the edge. The shadow,
 whoshome and bigscreen twists only change how the board is drawn.
+
+Difficulty: a level's rating adds up
+    decisions   changes of direction on the shortest way home
+    search      half of log2(positions within reach of a shorter route), how much there is to explore
+    risk        twice the share of positions with no way home
+    insight     how hard the trick is to work out (INSIGHT, judged by hand)
+`check` fails if a level is rated below the one before it.
 """
 import collections
 import json
+import math
 import os
 import random
 import sys
@@ -234,6 +242,78 @@ class Board:
         return found[1] if found else None
 
 
+# How hard each idea is to work out, from 0 (nothing hidden) up. The solver measures the boards;
+# these are judgements. A pairing costs both parts.
+INSIGHT = {
+    "none": 0, "flip": 1, "mirror": 1, "step": 0.5, "reverse": 1.5, "sleepy": 2,
+    "pillow": 1.5, "arrows": 2, "wrap": 2, "turn": 2, "bigscreen": 2, "twins": 2, "peel": 2.5,
+    "runaway": 2.5, "lag": 2.5, "whoshome": 1, "dice": 2, "liar": 2.5, "spin": 3, "shy": 3, "snap": 3.5, "fold": 3.5,
+    "shadow": 3, "upside": 3, "patient": 3.5, "away": 3.5, "charge": 3.5, "meta": 3.5, "dark": 4.5, "facedown": 3.5,
+}
+CONTROL_INSIGHT = {
+    "swipe": 0, "sling": 2, "alternate": 2.5, "boomerang": 3, "handoff": 3, "anchor": 1.5,
+    "pin": 2, "tap": 2, "cross": 2.5, "counterturn": 2, "chase": 2,
+}
+TRICK_INSIGHT = {
+    "missing": 1, "erase": 3.5, "tutorial": 3.5, "quake": 4, "gravity": 6.5, "jealous": 4.5, "escape": 4.5, "lock": 5,
+    "loading": 4, "victory": 4.5, "bridge": 5, "shrink": 5.5, "eclipse": 6, "rewind": 6,
+}
+# No grid route to measure: steered by sensors or by hand, or (deja) a copy of the board before.
+RATED_BY_HAND = {"tilt": 6.5, "breeze": 11.5, "stage": 17.7, "deja": 19.1, "sticker": 19.5}
+
+
+def decisions(path):
+    """Changes of direction: several steps the same way are one thought."""
+    keys = [a for a in path if a in "RLUD"]
+    return sum(1 for i, a in enumerate(keys) if i == 0 or keys[i - 1] != a)
+
+
+def explore(board, limit=60000):
+    """Every position the player can reach, with its distance from the start, and which can still get home."""
+    start = board.initial()
+    depth, order, back, good = {start: 0}, collections.deque([start]), collections.defaultdict(list), set()
+    while order and len(depth) < limit:
+        st = order.popleft()
+        for _, w, (ns, home) in board.actions(st):
+            if home:
+                good.add(st)
+                continue
+            back[ns].append(st)
+            if ns not in depth:
+                depth[ns] = depth[st] + w
+                (order.appendleft if w == 0 else order.append)(ns)
+    todo = list(good)
+    while todo:
+        for before in back[todo.pop()]:
+            if before not in good:
+                good.add(before)
+                todo.append(before)
+    return depth, good
+
+
+def board_effort(board, path):
+    depth, good = explore(board)
+    par = swipes(path)
+    searched = sum(1 for d in depth.values() if d < par)
+    return decisions(path) + math.log2(max(1, searched)) / 2 + 2 * (1 - len(good) / len(depth))
+
+
+def insight(spec):
+    return (INSIGHT[spec["twist"]] + CONTROL_INSIGHT[spec.get("control", "swipe")]
+            + TRICK_INSIGHT.get(spec.get("trick"), 0))
+
+
+def rating(spec, path=None):
+    """How hard a level is, or None for the finale: a three-swipe curtain call."""
+    if spec.get("trick") == "title":
+        return None
+    name = spec.get("trick", spec["twist"])
+    if name in RATED_BY_HAND:
+        return RATED_BY_HAND[name]
+    board = Board(spec["rows"], "jealous" if spec.get("trick") == "jealous" else spec["twist"])
+    return round(board_effort(board, path or board.solve()) + insight(spec), 1)
+
+
 def swipes(path):
     return sum(1 for a in path if a in "RLUD")
 
@@ -325,11 +405,11 @@ def make_shape(W, H, rnd, keep=()):
     return set()
 
 
-def generate(twist, W, H, par, rnd, shaped=True):
+def generate(twist, W, H, par, rnd, shaped=True, tries=400000):
     density = {"dice": 0.12, "bigscreen": 0.15, "fold": 0.16}.get(twist, 0.17)
     shaped = shaped and twist not in RECTANGULAR
     keep = {(W - 1, H - 1), (W - 2, H - 1), (W - 1, H - 2), (W - 2, H - 2)} if twist == "peel" else set()
-    for _ in range(400000):
+    for _ in range(tries):
         void = make_shape(W, H, rnd, keep) if shaped else set()
         g = [["_" if (c, r) in void else ("#" if rnd.random() < density else ".") for c in range(W)] for r in range(H)]
         if twist == "shadow":
@@ -341,6 +421,8 @@ def generate(twist, W, H, par, rnd, shaped=True):
                     g[r][0] = "."
         start_cols = range(min(W, 4)) if twist == "bigscreen" else range(W)
         start_cols = [c for c in start_cols if g[H - 1][c] != "_"]
+        if twist == "peel":
+            start_cols = [c for c in start_cols if c < W - 2]  # clear of the curled corner
         if not start_cols:
             continue
         sc = rnd.choice(start_cols)
@@ -444,25 +526,30 @@ def main():
             print(json.dumps(found[0]) + "  " + found[1] if found else "none found")
         return
     levels = json.load(open(LEVELS))["levels"]
+    hardest = 0
     for i, lv in enumerate(levels, 1):
+        if i % 9 == 1:
+            print(f"-- chapter {i // 9 + 1}")
+        rated = rating(lv)
+        if rated is not None and rated < hardest:
+            raise SystemExit(f"Level {i} ({lv['id']}) is rated {rated}, easier than the level before it ({hardest})")
+        hardest = max(hardest, rated or 0)
+        shown = f"{rated:4.1f}" if rated is not None else "  --"
         if lv["twist"] in FREE:
-            print(f"{i:2d} {lv['twist']:9s} (free physics)")
+            print(f"{i:2d} {shown}  {lv['id']:19s} (free physics)")
             continue
         board_rule = "jealous" if lv.get("trick") == "jealous" else lv["twist"]
         s = Board(lv["rows"], board_rule).solve()
         if not s:
             raise SystemExit(f"Level {i} is unsolvable")
         par = swipes(s) + (1 if lv["twist"] == "lag" else 0)
-        name = lv.get("trick", lv["twist"])
-        if "control" in lv:
-            name = lv["control"] if name == "none" else name + "/" + lv["control"]
         if lv.get("trick") == "deja":
             s = "".join(OPP[key] for key in reversed(s)) + " (default trace)"
         if lv.get("trick") == "rewind":
             par += 3
         if lv.get("trick") in {"deja", "stage", "sticker"}:
             par = "timed"
-        print(f"{i:2d} {name:21s} {len(lv['rows'][0])}x{len(lv['rows'])} par {par} {s}")
+        print(f"{i:2d} {shown}  {lv['id']:19s} {len(lv['rows'][0])}x{len(lv['rows'])} par {par} {s}")
 
 
 if __name__ == "__main__":

@@ -7,19 +7,36 @@ import CoreGraphics
 struct GameCheck {
     static func main() {
         let levels = Level.loadAll(from: URL(fileURLWithPath: "RollHome/Resources/levels.json"))
-        precondition(levels.count == 65)
-        precondition(levels.suffix(20).compactMap(\.trick) == Trick.allCases)
+        // Seven pages of nine, each puzzle named once.
+        precondition(levels.count == 63)
+        precondition(Set(levels.map(\.id)).count == 63 && levels.allSatisfy { !$0.id.isEmpty })
+        // The tricks fill the last two chapters, in the order the enum lists them.
+        precondition(levels.suffix(18).compactMap(\.trick) == Trick.allCases)
         precondition(levels.prefix(45).allSatisfy { $0.trick == nil })
-        precondition(levels[50].start == levels[51].start && levels[50].hole == levels[51].hole)
-        precondition(levels[50].solid == levels[51].solid)
-        precondition(levels[53].initialState.copycat != nil && levels[53].trap != nil)
-        precondition(levels[55].holes.count == 4 && levels[58].gates.count == 3)
-        let trace = levels[51].bridgeTrace()
-        precondition(trace.first == levels[50].start && trace.last == levels[50].hole)
-        for (a,b) in zip(trace,trace.dropFirst()) {
+        checkLessons(levels)
+        checkMigration(levels)
+        func level(_ trick: Trick) -> Level { levels.first { $0.trick == trick }! }
+
+        // Déjà Vu replays the board before it, backwards.
+        let bridge = level(.bridge), deja = level(.deja)
+        precondition(levels.firstIndex { $0.trick == .deja }! == levels.firstIndex { $0.trick == .bridge }! + 1)
+        precondition(bridge.start == deja.start && bridge.hole == deja.hole && bridge.solid == deja.solid)
+        precondition(level(.jealous).initialState.copycat != nil && level(.jealous).trap != nil)
+        precondition(level(.rewind).holes.count == 4)
+        precondition(level(.eclipse).partner != nil)
+        let trace = deja.bridgeTrace()
+        precondition(trace.first == bridge.start && trace.last == bridge.hole)
+        for (a, b) in zip(trace, trace.dropFirst()) {
             precondition(a.heading(to: b).opposite == b.heading(to: a))
         }
-        let escape = levels[47]
+        // The marble must not start on the corner of the sticker the player has to grab.
+        let peel = levels.first { $0.twist == .peel }!
+        precondition(peel.start.c < peel.cols - 2 || peel.start.r < peel.rows - 2)
+        // The earthquake hides the first block, so nothing may be joined to it.
+        let quake = level(.quake)
+        let loose = quake.blocks.sorted { ($0.r, $0.c) < ($1.r, $1.c) }[0]
+        precondition(!quake.blocks.contains(Cell(c: loose.c + 1, r: loose.r)) && !quake.blocks.contains(Cell(c: loose.c, r: loose.r + 1)))
+        let escape = level(.escape)
         var confined = [escape.initialState]
         var seen = Set<PlayState>()
         while let state = confined.popLast() {
@@ -31,14 +48,6 @@ struct GameCheck {
                 confined.append(roll.state)
             }
         }
-        // Build 5 shortest paths, including the first input on Lag.
-        let previous = [
-            1, 3, 3, 3, 0, 4, 4, 4, 3,
-            4, 5, 5, 4, 0, 6, 5, 6, 5,
-            5, 4, 5, 7, 4, 5, 5, 6, 5,
-            6, 4, 4, 3, 6, 5, 8, 7, 6,
-            7, 7, 2, 9, 8, 5, 6, 6, 7,
-        ]
         precondition(levels.filter { $0.twist.needsUnlock }.count == 7)
         for (index, level) in levels.enumerated() {
             let number = index + 1
@@ -50,23 +59,19 @@ struct GameCheck {
             precondition(level.stars(moves: par + 1, seconds: 0) == (level.countsMoves ? 2 : 3))
             precondition(level.stars(moves: par + 3, seconds: 0) == (level.countsMoves ? 1 : 3))
             if level.twist == .tilt || level.twist == .breeze { continue }
-            precondition(level.isPlain == (number <= 2))
-            if number <= 45 {
-                precondition(number <= 2 ? par == previous[index] : par > previous[index])
-            } else {
-                precondition(level.par > 0)
-                if [.bridge, .shrink, .erase, .flatten, .quake, .restart].contains(level.trick) {
-                    precondition(!level.gates.isEmpty)
-                    let path = level.solution(from: level.initialState)!
-                    var state = level.initialState
-                    var crossed = Set<Cell>()
-                    for action in path {
-                        let roll = level.move(state, action.direction!)!
-                        crossed.formUnion(roll.route)
-                        state = roll.state
-                    }
-                    precondition(Set(level.gates).isSubset(of: crossed))
+            precondition(level.par > 0)
+            precondition(level.isPlain == (number <= 3))
+            if [.bridge, .shrink, .erase, .quake].contains(level.trick) {
+                precondition(!level.gates.isEmpty)
+                let path = level.solution(from: level.initialState)!
+                var state = level.initialState
+                var crossed = Set<Cell>()
+                for action in path {
+                    let roll = level.move(state, action.direction!)!
+                    crossed.formUnion(roll.route)
+                    state = roll.state
                 }
+                precondition(Set(level.gates).isSubset(of: crossed))
             }
             for count in 0..<4 {
                 let headings = Direction.allCases.map { level.mapped($0, after: count) }
@@ -93,16 +98,73 @@ struct GameCheck {
         drag.drag(from: .zero, to: CGPoint(x: -20, y: 0))
         precondition(drag.release(from: .zero, at: CGPoint(x: -15, y: 0)) == aim)
 
-        // A wrong turn on the tutorial board, a flipped horizontal input,
-        // and two premature folds all leave the marble stranded.
-        checkDeadEnd(levels[0], [.left, .up, .right])
-        checkDeadEnd(levels[5], [.right])
-        for i in [29, 42] {
-            let level = levels[i]
-            let folded = level.fold(level.initialState)!
-            precondition(!folded.home && level.hint(from: folded.state, moves: 0, pending: nil) == nil)
+        // Nobody gets stranded in the first chapter. Later boards may, and the hint must notice.
+        for level in levels.prefix(9) where level.twist != .tilt {
+            precondition(strandedPosition(level) == nil, "\(level.id) can strand the marble")
         }
-        print("Passed 65 star checks, 63 underlying grid routes and 4 dead ends.")
+        let risky = levels.dropFirst(9).filter { $0.twist != .dice && $0.countsMoves }.compactMap { level in
+            strandedPosition(level).map { (level, $0) }
+        }
+        precondition(risky.count >= 4)
+        for (level, state) in risky { precondition(level.hint(from: state, moves: 0, pending: nil) == nil) }
+        let folding = levels.first { $0.twist == .fold }!
+        let folded = folding.fold(folding.initialState)!
+        precondition(!folded.home && folding.hint(from: folded.state, moves: 0, pending: nil) == nil)
+        print("Passed 63 star checks, 61 grid routes, \(risky.count) boards with dead ends, lesson order and save migration.")
+    }
+
+    /// Every board trick appears on its own before it is paired with a finger rule.
+    static func checkLessons(_ levels: [Level]) {
+        var alone = Set<Twist>()
+        for level in levels where level.twist != .none {
+            if level.control == .swipe || level.twist == .whoshome { alone.insert(level.twist) }
+            precondition(alone.contains(level.twist), "\(level.id) comes before its lesson")
+        }
+    }
+
+    /// Stars follow the puzzle, not its number, and nothing already open closes again.
+    static func checkMigration(_ levels: [Level]) {
+        let ids = Set(levels.map(\.id))
+        let kept = Progress.oldCampaign.compactMap { $0 }
+        precondition(Progress.oldCampaign.count == 65)
+        precondition(kept.allSatisfy(ids.contains) && Set(kept).count == kept.count)
+        let moved = Progress.carriedOver(from: [
+            "unlocked": 11, "stars.1": 3, "stars.4": 2, "stars.9": 3, "stars.28": 3,
+            "perfectTime.2": 41, "perfectTime.campaign6.9": 120, "perfectTime.campaign6.4": 99,
+        ])
+        precondition(moved["stars.plain1"] as? Int == 3 && moved["stars.whoshome"] as? Int == 2 && moved["stars.turn"] as? Int == 3)
+        precondition(moved["best.plain3"] as? Int == 41 && moved["best.turn"] as? Int == 120)
+        // A new board starts with a clean time.
+        precondition(moved["best.whoshome"] == nil)
+        precondition(moved["open.sling"] as? Bool == true && moved["open.lag"] == nil && moved["foundMissing"] == nil)
+        precondition(Progress.carriedOver(from: ["unlocked": 47])["foundMissing"] as? Bool == true)
+        precondition(Progress.carriedOver(from: [:]).isEmpty)
+    }
+
+    /// A reachable position with no way home, if the board has one.
+    static func strandedPosition(_ level: Level) -> PlayState? {
+        var order = [level.initialState]
+        var from: [PlayState: [PlayState]] = [:]
+        var seen: Set<PlayState> = [level.initialState]
+        var home = Set<PlayState>()
+        var i = 0
+        while i < order.count {
+            let state = order[i]
+            i += 1
+            var next = Direction.allCases.compactMap { level.move(state, $0) }.map { ($0.state, $0.rolledIn || $0.caught) }
+            if let folded = level.fold(state) { next.append((folded.state, folded.home)) }
+            if let peeled = level.peel(state) { next.append((peeled.state, peeled.home)) }
+            for (after, done) in next {
+                if done { home.insert(state); continue }
+                from[after, default: []].append(state)
+                if seen.insert(after).inserted { order.append(after) }
+            }
+        }
+        var todo = Array(home)
+        while let state = todo.popLast() {
+            for before in from[state] ?? [] where home.insert(before).inserted { todo.append(before) }
+        }
+        return order.first { !home.contains($0) }
     }
 
     static func checkRoute(_ level: Level, number: Int) {
@@ -139,10 +201,5 @@ struct GameCheck {
             if won { break }
         }
         precondition(won && moves == level.movePar, "Hint route missed par on level \(number)")
-    }
-
-    static func checkDeadEnd(_ level: Level, _ headings: [Direction]) {
-        let state = headings.reduce(level.initialState) { level.move($0, $1)!.state }
-        precondition(level.hint(from: state, moves: headings.count, pending: nil) == nil)
     }
 }

@@ -5,7 +5,7 @@ import Foundation
 struct MotionCheck {
     static func main() {
         let levels = Level.loadAll(from: URL(fileURLWithPath: "RollHome/Resources/levels.json"))
-        precondition(levels.count == 65)
+        precondition(levels.count == 63)
         var slides = 0, wraps = 0, bounces = 0
         for level in levels where ![.tilt, .breeze, .dice].contains(level.twist) {
             var pending = [level.initialState]

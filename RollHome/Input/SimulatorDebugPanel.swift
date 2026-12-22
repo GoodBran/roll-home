@@ -1,4 +1,4 @@
-#if targetEnvironment(simulator)
+#if DEBUG && targetEnvironment(simulator)
 import SwiftUI
 
 /// The simulator has no tilt, shake or proximity sensor, so this strip stands in
@@ -57,7 +57,7 @@ struct SimulatorDebugPanel: View {
                     covered.toggle()
                     InputHub.shared.simulateProximity(covered)
                 }
-                Button("Skip") { GameDirector.shared.next() }
+                Button("Skip") { GameDirector.shared.skip() }
             }
             HStack(spacing: 12) {
                 Button("Screenshot") { InputHub.shared.simulateScreenshot() }

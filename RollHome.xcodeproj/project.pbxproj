@@ -37,6 +37,7 @@
 		9AC65C429EF368463A61CD6E /* knock.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1510604CAFB6D0304F53B5E8 /* knock.wav */; };
 		B04E8ED3EA607ED3E023CCA6 /* roll.wav in Resources */ = {isa = PBXBuildFile; fileRef = DFC0816D21D81A7A5D7E84B5 /* roll.wav */; };
 		B65C1F8473400470D483B471 /* BadgesScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DB444721C4947905D147F3 /* BadgesScene.swift */; };
+		BC4EE1A656E2D65AC4F808A1 /* BadgeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC62A8F8B6013B891DC1EF7B /* BadgeArt.swift */; };
 		C10184F62FA76D783DD8CC4B /* BoardScene+Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008648019BCE070ED06208ED /* BoardScene+Look.swift */; };
 		C26B333D81DEB72EA680CD62 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DEE127F19DC8DFACA109468 /* RootView.swift */; };
 		DB0F953B4904D356D6A693BA /* Levels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5335C7089D96CB0A5F997FC2 /* Levels.swift */; };
@@ -88,6 +89,7 @@
 		C1DB444721C4947905D147F3 /* BadgesScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgesScene.swift; sourceTree = "<group>"; };
 		C680F74277ED911CC4C6C206 /* music.m4a */ = {isa = PBXFileReference; path = music.m4a; sourceTree = "<group>"; };
 		C7E5953F222592E9EEAA5E14 /* RollMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollMotion.swift; sourceTree = "<group>"; };
+		CC62A8F8B6013B891DC1EF7B /* BadgeArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgeArt.swift; sourceTree = "<group>"; };
 		D2232EBD6AE2F4E301658916 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D8568FE4B4E76572C6D706DF /* tap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tap.wav; sourceTree = "<group>"; };
 		DAA8B1FDE2FEA1974A9A7B68 /* star.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = star.wav; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 		1AACF333998966B54AF18AA8 /* Game */ = {
 			isa = PBXGroup;
 			children = (
+				CC62A8F8B6013B891DC1EF7B /* BadgeArt.swift */,
 				60B298B8E50EA8A2B8D5861E /* Badges.swift */,
 				C1DB444721C4947905D147F3 /* BadgesScene.swift */,
 				DF520F66521C23F5E83805F6 /* BoardScene.swift */,
@@ -302,6 +305,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BC4EE1A656E2D65AC4F808A1 /* BadgeArt.swift in Sources */,
 				EB6D1F12D19C4A8844E6324B /* Badges.swift in Sources */,
 				B65C1F8473400470D483B471 /* BadgesScene.swift in Sources */,
 				1DEDCDCCAEA1910F92E58E80 /* BoardScene+Gadgets.swift in Sources */,

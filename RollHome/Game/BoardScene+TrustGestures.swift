@@ -18,15 +18,6 @@ extension BoardScene {
     }
 
     func trustTap(_ point: CGPoint) -> Bool {
-        if level.trick == .flatten, point.distance(to: marble.position) < max(31, cell*0.78) {
-            guard state == .ready else { return true }
-            if elapsed - trust.lastTap < 0.36 {
-                trust.lastTap = -1
-                openTrust()
-                marble.run(.scaleX(to: 1.25, y: 0.25, duration: 0.09), withKey: "flat")
-            } else { trust.lastTap = elapsed }
-            return true
-        }
         if level.trick == .title {
             if let button = childNode(withName: "titlePlay"), button.hit(point, slop: 4) {
                 pressPulse(button)
@@ -301,7 +292,7 @@ extension BoardScene {
         case .erase:
             hand(point(level.gates[0]), .repeat(.sequence([.moveBy(x: 20, y: 0, duration: 0.14),
                                                           .moveBy(x: -20, y: 0, duration: 0.14)]), count: 5))
-        case .flatten, .loading: hand(ball,pulse)
+        case .loading: hand(ball,pulse)
         case .rewind where moves >= 3:
             let circle = CGMutablePath()
             circle.addArc(center: CGPoint(x: gridRect.midX, y: gridRect.midY), radius: cell*1.6,
@@ -316,8 +307,6 @@ extension BoardScene {
                 let turn = SKAction.follow(path, asOffset: false, orientToPath: false, duration: 0.63)
                 hand(p, .sequence([turn,turn.reversed(),turn]))
             }
-        case .restart:
-            if let restartButton { hand(restartButton.position,pulse) }
         case .eclipse:
             if let a = trust.companion, let b = trust.fixed { drag(a.position,b.position) }
         case .sticker: drag(holeNode.position,ball)

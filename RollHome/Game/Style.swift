@@ -56,7 +56,7 @@ final class TextNode: SKLabelNode {
         string = text
         super.init()
         horizontalAlignmentMode = .center
-        verticalAlignmentMode = .center
+        verticalAlignmentMode = .baseline
         render()
     }
 
@@ -64,10 +64,12 @@ final class TextNode: SKLabelNode {
         fatalError("init(coder:) is not used")
     }
 
+    /// Centres on the capitals, so a "g" or "p" does not lift the word above its neighbours.
     private func render() {
+        let font = roundedFont(pointSize, weight)
         attributedText = NSAttributedString(
             string: string,
-            attributes: [.font: roundedFont(pointSize, weight), .foregroundColor: textColor]
+            attributes: [.font: font, .foregroundColor: textColor, .baselineOffset: -font.capHeight / 2]
         )
     }
 }
@@ -97,15 +99,15 @@ func starNode(radius: CGFloat, filled: Bool) -> SKShapeNode {
 }
 
 /// A rounded pill button with a darker lip underneath, like a pressable candy.
-func makeButton(_ title: String, width: CGFloat = 200) -> SKNode {
+func makeButton(_ title: String, width: CGFloat = 200, color: UIColor = Palette.accent) -> SKNode {
     let node = SKNode()
     let lip = SKShapeNode(rectOf: CGSize(width: width, height: 54), cornerRadius: 27)
-    lip.fillColor = UIColor(hex: 0x3E7172)
+    lip.fillColor = color.withBrightness(0.8)
     lip.strokeColor = .clear
     lip.position = CGPoint(x: 0, y: -4)
     node.addChild(lip)
     let shape = SKShapeNode(rectOf: CGSize(width: width, height: 54), cornerRadius: 27)
-    shape.fillColor = Palette.accent
+    shape.fillColor = color
     shape.strokeColor = .clear
     node.addChild(shape)
     node.addChild(TextNode(title, size: 20, weight: .bold, color: .white))

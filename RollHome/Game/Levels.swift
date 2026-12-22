@@ -163,14 +163,15 @@ enum Direction: CaseIterable {
     }
 }
 
-/// The last chapter pairs ordinary grid physics with a puzzle outside the grid.
+/// The last two chapters pair ordinary grid physics with a puzzle outside the grid.
 enum Trick: String, Decodable, CaseIterable {
-    case missing, stage, escape, victory, quake, bridge, deja, gravity, jealous, erase
-    case rewind, lock, flatten, restart, eclipse, sticker, loading, tutorial, shrink, title
+    case missing, erase, gravity, stage, tutorial, quake, jealous, escape, lock
+    case loading, victory, bridge, deja, sticker, shrink, eclipse, rewind, title
 }
 
 private struct LevelFile: Decodable {
     struct Spec: Decodable {
+        let id: String
         let twist: Twist
         let control: Control?
         let trick: Trick?
@@ -243,6 +244,8 @@ struct MoveResult {
 ///
 /// The rules must match tools/level_lab.py, which checks every level and sets its par.
 struct Level {
+    /// Names the puzzle wherever it sits in the campaign, so saved stars survive a reorder.
+    let id: String
     let twist: Twist
     let control: Control
     let trick: Trick?
@@ -286,7 +289,7 @@ struct Level {
     /// Fewest swipes that solve the level, worked out by search.
     private(set) var par = 0
 
-    init?(twist: Twist, rows lines: [String], control: Control = .swipe, trick: Trick? = nil) {
+    init?(twist: Twist, rows lines: [String], control: Control = .swipe, trick: Trick? = nil, id: String = "") {
         guard let width = lines.first?.count, width > 0 else { return nil }
         var blocks = Set<Cell>(), solid = Set<Cell>(), ghosts = Set<Cell>(), walls = Set<Cell>(), pillows = Set<Cell>()
         var void = Set<Cell>()
@@ -320,6 +323,7 @@ struct Level {
             }
         }
         guard let start, holeSpots[1] != nil else { return nil }
+        self.id = id
         self.twist = twist
         self.control = control
         self.trick = trick
@@ -549,7 +553,7 @@ struct Level {
         if let trick {
             switch trick {
             case .stage, .sticker: return 14
-            case .deja: return 30
+            case .deja: return 34
             case .gravity: return 10 + Double(movePar) * 2.4
             default: return 9 + Double(movePar) * 1.7
             }
@@ -563,7 +567,7 @@ struct Level {
         switch twist {
         case .none where !isPlain: return 5 + Double(par) * 1.5
         case .none: return 3 + Double(par) * 1.1
-        case .tilt: return 18
+        case .tilt: return 15
         case .breeze: return 17
         case .shy, .snap, .away, .facedown, .meta: return 7 + Double(par) * 1.4
         case .patient: return 11 + Double(par) * 1.4
@@ -591,42 +595,97 @@ struct Level {
         guard let url,
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(LevelFile.self, from: data) else { return [] }
-        return file.levels.compactMap { Level(twist: $0.twist, rows: $0.rows, control: $0.control ?? .swipe, trick: $0.trick) }
+        return file.levels.compactMap { Level(twist: $0.twist, rows: $0.rows, control: $0.control ?? .swipe, trick: $0.trick, id: $0.id) }
     }
 }
 
-/// Best stars and unlocked levels, saved on the device. Level numbers start at 1.
+/// Best stars and times, saved on the device under each puzzle's id. Level numbers start at 1.
 enum Progress {
-    static var foundMissing: Bool {
-        get { unlocked > 46 || UserDefaults.standard.bool(forKey: "foundMissing") }
-        set { UserDefaults.standard.set(newValue, forKey: "foundMissing") }
+    private static let defaults = UserDefaults.standard
+    private static var ids: [String] = []
+
+    /// Call once with the campaign, before anything reads progress.
+    static func begin(_ levels: [Level]) {
+        ids = levels.map(\.id)
+        let saved = Bundle.main.bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) } ?? [:]
+        guard saved["campaign"] == nil else { return }
+        for (key, value) in carriedOver(from: saved) { defaults.set(value, forKey: key) }
+        defaults.set(7, forKey: "campaign")
     }
 
-    static var unlocked: Int {
-        max(1, UserDefaults.standard.integer(forKey: "unlocked"))
+    private static func id(_ number: Int) -> String {
+        ids.indices.contains(number - 1) ? ids[number - 1] : ""
+    }
+
+    static var foundMissing: Bool {
+        get { defaults.bool(forKey: "foundMissing") || defaults.integer(forKey: "stars.missing") > 0 }
+        set { defaults.set(newValue, forKey: "foundMissing") }
     }
 
     static func stars(for number: Int) -> Int {
-        UserDefaults.standard.integer(forKey: "stars.\(number)")
+        defaults.integer(forKey: "stars.\(id(number))")
     }
 
-    // Retain previous records, but compare runs only on the same puzzle.
-    private static func timeKey(_ number: Int) -> String {
-        number <= 2 ? "perfectTime.\(number)" : "perfectTime.campaign6.\(number)"
+    /// The first level without a star. Levels open one at a time up to here.
+    static var frontier: Int {
+        (1...max(1, ids.count)).first { stars(for: $0) == 0 } ?? ids.count
+    }
+
+    /// Cleared levels stay open, and so does anything an older campaign had already opened.
+    static func isOpen(_ number: Int) -> Bool {
+        number <= max(frontier, debugUnlocked) || stars(for: number) > 0 || defaults.bool(forKey: "open.\(id(number))")
+    }
+
+    /// Testing: launch with "-unlocked N" to open the first N levels.
+    private static var debugUnlocked: Int {
+        #if DEBUG
+        Int(defaults.volatileDomain(forName: UserDefaults.argumentDomain)["unlocked"] as? String ?? "") ?? 0
+        #else
+        0
+        #endif
     }
 
     /// Personal times are comparable only on runs that met both three-star goals.
     static func bestTenths(for number: Int) -> Int? {
-        UserDefaults.standard.object(forKey: timeKey(number)) as? Int
+        defaults.object(forKey: "best.\(id(number))") as? Int
     }
 
     static func record(number: Int, stars: Int, tenths: Int) {
-        let defaults = UserDefaults.standard
-        if stars > self.stars(for: number) { defaults.set(stars, forKey: "stars.\(number)") }
-        if stars == 3, tenths < (bestTenths(for: number) ?? Int.max) {
-            defaults.set(tenths, forKey: timeKey(number))
+        let id = id(number)
+        if stars > self.stars(for: number) { defaults.set(stars, forKey: "stars.\(id)") }
+        if stars == 3, tenths < (bestTenths(for: number) ?? Int.max) { defaults.set(tenths, forKey: "best.\(id)") }
+    }
+
+    // MARK: Earlier campaigns
+
+    /// The 65-level campaign saved progress by level number. This is the puzzle each number held;
+    /// four of them are gone.
+    static let oldCampaign: [String?] = [
+        "plain1", "plain3", "flip", "whoshome", "tilt", "mirror", "shadow", "sleepy", "turn",
+        "pillow", "sling", "lag", "peel", "breeze", "step", "arrows", "shy", "reverse",
+        "twins", "snap", "liar", "dice", "patient", "spin", "bigscreen", "dark", "away",
+        nil, "wrap", "fold", "upside", "pillow-pin", "runaway", "handoff", "arrows-counterturn", "facedown",
+        "twins-alternate", "liar-sling", "meta", "dice-tap", nil, "charge", "boomerang", "wrap-cross", "runaway-chase",
+        "missing", "stage", "escape", "victory", "quake", "bridge", "deja", "gravity", "jealous",
+        "erase", "rewind", "lock", nil, nil, "eclipse", "sticker", "loading", "tutorial", "shrink", "title",
+    ]
+    /// Old numbers whose board and rules did not change, so their best times still count.
+    static let sameBoards: Set<Int> = [2, 9, 14, 30, 37, 44, 47, 61, 65]
+
+    /// Stars, times and open levels from number-based saves, under their new keys. The old keys stay put.
+    static func carriedOver(from saved: [String: Any]) -> [String: Any] {
+        var moved: [String: Any] = [:]
+        let reached = saved["unlocked"] as? Int ?? 0
+        for (index, id) in oldCampaign.enumerated() {
+            let number = index + 1
+            guard let id else { continue }
+            if let stars = saved["stars.\(number)"] as? Int, stars > 0 { moved["stars.\(id)"] = stars }
+            if number <= reached { moved["open.\(id)"] = true }
+            let time = number <= 2 ? "perfectTime.\(number)" : "perfectTime.campaign6.\(number)"
+            if sameBoards.contains(number), let tenths = saved[time] as? Int { moved["best.\(id)"] = tenths }
         }
-        if number + 1 > unlocked { defaults.set(number + 1, forKey: "unlocked") }
+        if reached > 46 { moved["foundMissing"] = true }
+        return moved
     }
 }
 
