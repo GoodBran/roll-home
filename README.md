@@ -205,19 +205,21 @@ Badges pay for new looks, picked on the Looks tab of the badge room:
 Badges live in `RollHome/Game/Badges.swift`, their artwork in `BadgeArt.swift`, skins and themes in `Skins.swift`; the room is
 `BadgesScene.swift`.
 
-## Install on your iPhone (free Apple ID)
+## Install on your iPhone
 
 One-time setup:
 
 1. **Xcode → Settings → Components**: install the **iOS 26.2** platform.
-2. **Xcode → Settings → Accounts**: add your Apple ID (free "Personal Team").
+2. **Xcode → Settings → Accounts**: add the Apple ID that belongs to the paid
+   developer team.
 3. Connect the iPhone and tap **Trust**. Turn on **Settings → Privacy & Security → Developer Mode**.
 
 Then open `RollHome.xcodeproj`, pick the iPhone as the run destination and press **Run**.
-The team in `project.yml` is already set to the Personal Team. On first launch, trust the
-developer profile under **Settings → General → VPN & Device Management**.
+The team in `project.yml` is already set to the paid team, whose builds open for a year. If iOS asks,
+trust the developer profile under **Settings → General → VPN & Device Management**.
 
-Free-account apps stop opening after 7 days: plug in and press Run again.
+The app ID is `com.goodbran.roll-home`. The free Personal Team holds the older `com.goodbran.rollhome`,
+so a copy installed from that team is a separate app with its own saves.
 
 ## Simulator
 
@@ -231,7 +233,7 @@ Debug builds take launch arguments: `-unlocked 63` opens every level, `-level N`
 `-stars.<id> 3` and `-badge.<name> 1` fake progress for one launch without saving it.
 
 ```bash
-xcrun simctl launch --terminate-running-process booted com.goodbran.rollhome -unlocked 63 -level 22
+xcrun simctl launch --terminate-running-process booted com.goodbran.roll-home -unlocked 63 -level 22
 ```
 
 ## Sound
@@ -250,6 +252,21 @@ python3 tools/gen_audio.py --redo plunk
 ```
 
 On twist levels the music quietly plays about 4% slow and flat.
+
+## Website
+
+`site/` holds [rollhome.goodbran.com](https://rollhome.goodbran.com): static pages, three playable boards
+and a small Cloudflare Worker that serves the trailer in parts, which Safari needs.
+
+```bash
+cd site
+npm install
+npm run build
+npm run deploy
+```
+
+`npm run art` redraws the boards and marbles from `RollHome/Resources/levels.json`. To look at a build
+locally, serve `site/.cloudflare/output/v1/workers/default/assets` with any static server.
 
 ## Project layout
 

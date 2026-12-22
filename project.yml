@@ -16,15 +16,15 @@ targets:
       - path: RollHome
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.goodbran.rollhome
+        PRODUCT_BUNDLE_IDENTIFIER: com.goodbran.roll-home
         PRODUCT_NAME: RollHome
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "7"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "9"
         INFOPLIST_FILE: RollHome/Info.plist
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: 35YN8YDCG3
+        DEVELOPMENT_TEAM: FZ2K2K5TEJ
         ENABLE_PREVIEWS: NO
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "Roll Home"

@@ -250,7 +250,7 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					8AE67EA363185D11E7279624 = {
-						DevelopmentTeam = 35YN8YDCG3;
+						DevelopmentTeam = FZ2K2K5TEJ;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -345,8 +345,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = 35YN8YDCG3;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = FZ2K2K5TEJ;
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RollHome/Info.plist;
@@ -362,8 +362,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.goodbran.rollhome;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.goodbran.roll-home";
 				PRODUCT_NAME = RollHome;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -495,8 +495,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = 35YN8YDCG3;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = FZ2K2K5TEJ;
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RollHome/Info.plist;
@@ -512,8 +512,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.goodbran.rollhome;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.goodbran.roll-home";
 				PRODUCT_NAME = RollHome;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;

@@ -1,0 +1,16 @@
+{
+	"name": "rollhome-site",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"art": "node tools/make-art.mjs"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "^2.2.2",
+		"cf": "^1.0.0",
+		"vite": "^8.3.0"
+	}
+}
