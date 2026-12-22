@@ -44,8 +44,12 @@
 <link rel="stylesheet" href="/src/site.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/word-highlight/moment.js">
 </head>
-<body class="sub">
+<body>
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
@@ -62,39 +66,66 @@
 </header>
 
 <main id="top">
-  <section class="page"><div class="wrap prose">
-    <h1>Roll Home privacy policy</h1>
-    <p class="t-lead">Roll Home does not collect any data about you. It has no accounts, no ads and no tracking, and it does not send anything over the internet.</p>
-    <p class="muted">Last updated 22 December 2026</p>
+  <section class="hero hero--photo hero--shut" data-enter data-calm="left" data-box="none" data-tone="light" aria-labelledby="hero-h">
+    <img class="hero__bg" src="/img/privacy.webp" alt="The marble on a bathroom board with its eyes shut" width="2880" height="1800" style="--ly-pos: 50% 50%; --ly-pos-phone: 88% 60%" fetchpriority="high">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__text">
+        <h1 id="hero-h">Roll Home puzzle privacy policy</h1>
+        <p class="hero__lead">Roll Home does not collect any data about you. It has no accounts, no ads and no tracking, and it does not send anything over the internet.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#phone">Read the policy</a><a class="btn btn--secondary" href="mailto:bran.liang@icloud.com">Email a question</a></div>
+        <p class="hero__date">Last updated 22 December 2026</p>
+      </div>
+    </div></div>
+  </section>
 
-    <h2>What stays on your phone</h2>
-    <p>The game saves your levels, stars, badges, chosen looks and sound settings on your iPhone. If you back up your iPhone, Apple may include them in that backup. Deleting the app removes them from the phone.</p>
+  <section class="section" id="phone" style="--hm: 2" aria-labelledby="phone-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="phone-h">What the game uses on your phone</h2></div>
+      <div class="grid uses fill">
+        <article class="use span-4"><div class="use__art frame"><img src="/img/privacy-saves.svg" alt="Level tiles with their stars and the marble on the next one" width="480" height="480" loading="lazy"></div><h3>What stays on your phone</h3><p>The game saves your levels, stars, badges, chosen looks and sound settings on your iPhone. If you back up your iPhone, Apple may include them in that backup. Deleting the app removes them from the phone.</p></article>
+        <article class="use span-4"><div class="use__art frame"><img src="/img/privacy-sound.svg" alt="The marble floating above a row of sound levels" width="480" height="480" loading="lazy"></div><h3>The microphone</h3><p>Some levels react to sound around you. The game asks first. While one of those levels is open, it measures how loud the sound is, on the phone. It does not record, save or send any audio. You can say no, or change your mind in Settings.</p></article>
+        <article class="use span-4"><div class="use__art frame"><img src="/img/privacy-tilt.svg" alt="A tilted phone with the marble rolling to its low corner" width="480" height="480" loading="lazy"></div><h3>Other parts of the phone</h3><p>Some levels react to how you move or handle the phone, using its motion sensors and system signals such as its power and proximity state. The game uses them in the moment, to play the level. They are not saved or sent.</p></article>
+      </div>
+    </div>
+  </section>
 
-    <h2>The microphone</h2>
-    <p>Some levels react to sound around you. The game asks first. While one of those levels is open, it measures how loud the sound is, on the phone. It does not record, save or send any audio. You can say no, or change your mind in Settings.</p>
+  <section class="section" id="offline" data-moment="word-highlight" aria-labelledby="offline-h">
+    <div class="wrap offline">
+      <h2 class="mo-wh__text" id="offline-h">Roll Home never goes online. We can’t see which levels you finish or what your microphone hears, because the game has <strong>no way to send it.</strong></h2>
+      <img class="offline__ball" src="/img/marble-shut.svg" alt="The marble, eyes shut" width="108" height="112" loading="lazy">
+    </div>
+  </section>
 
-    <h2>Other parts of the phone</h2>
-    <p>Some levels react to how you move or handle the phone, using its motion sensors and system signals such as its power and proximity state. The game uses them in the moment, to play the level. They are not saved or sent.</p>
-
-    <h2>Children</h2>
-    <p>The game collects no data from anyone, including children.</p>
-
-    <h2>This website</h2>
-    <p>rollhome.goodbran.com sets no cookies and has no analytics of its own. It is hosted by Cloudflare and loads its fonts from Google, so both receive the technical details any web request carries, such as your IP address.</p>
-
-    <h2>If you write to us</h2>
-    <p>An email to <a class="inline" href="mailto:bran.liang@icloud.com">bran.liang@icloud.com</a> is used to answer you. Ask, and it will be deleted.</p>
-
-    <h2>Changes</h2>
-    <p>If this policy changes, the new version will be on this page with a new date.</p>
-  </div></section>
+  <section class="section" id="rest" aria-labelledby="rest-h">
+    <div class="wrap">
+      <div class="grid fill split asks">
+        <div class="span-6 split__text">
+          <h2 id="rest-h">The website, your emails and changes</h2>
+          <div class="asks__sky asks__mail frame"><img src="/img/privacy-mail.svg" alt="An envelope sealed with the marble" width="480" height="300" loading="lazy"></div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>This website</h3><p>rollhome.goodbran.com sets no cookies and has no analytics of its own. It is hosted by Cloudflare and loads its fonts from Google, so both receive the technical details any web request carries, such as your IP address.</p></div>
+          <div class="faq__item"><h3>If you write to us</h3><p>An email to <a class="inline" href="mailto:bran.liang@icloud.com">bran.liang@icloud.com</a> is used to answer you. Ask, and it will be deleted.</p></div>
+          <div class="faq__item"><h3>Children</h3><p>The game collects no data from anyone, including children.</p></div>
+          <div class="faq__item"><h3>Changes</h3><p>If this policy changes, the new version will be on this page with a new date.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
-<footer class="footer footer--dark ground-inverse">
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
   <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Something here unclear?</h2><p class="t-lead">Write to bran.liang@icloud.com.</p></div>
+        <a class="btn btn--primary" href="mailto:bran.liang@icloud.com">Email a question</a>
+      </div>
+      <img class="close__logo" src="/img/title.webp" alt="" width="2462" height="488" loading="lazy">
+    </div>
     <div class="closing__links">
       <div class="grid">
         <div class="span-6 stack-4">
-          <a class="nav__logo" href="/"><img src="/img/logo.webp" alt="Roll Home" width="693" height="138"></a>
+          
           <p class="footer__lede">A marble puzzle for iPhone. It tells lies.</p>
         </div>
         <div class="span-2 start-7 footer__col"><h3>Game</h3><ul><li><a href="/#play">Play a board</a></li><li><a href="/#trailer">Trailer</a></li></ul></div>
